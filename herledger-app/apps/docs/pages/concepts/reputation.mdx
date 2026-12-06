@@ -1,0 +1,316 @@
+---
+title: Business Reputation
+description: How HerLedger captures and verifies business reputation
+---
+
+# Business Reputation
+
+At the heart of HerLedger is a simple idea: **real business activity proves creditworthiness**.
+
+## The Problem: Invisible Business Activity
+
+In emerging markets, billions of people conduct real business every day—but it's invisible to the financial system.
+
+### Why Traditional Credit Fails
+
+Traditional credit scores require:
+- 7+ years of banking history
+- Large collateral (land, vehicles)
+- Geographic stability
+- Expensive infrastructure to verify
+- Access to formal banking system
+
+**Result:** 1.7 billion people excluded from credit.
+
+### What Gets Missed
+
+Consider Amara, a successful trader in Lagos:
+- 🏪 Sells $50-100 worth of goods daily
+- ✅ Pays suppliers on time, every time
+- 🤝 Has trusted relationships with 20+ customers
+- 📈 Growing business for 5 years
+- ❌ **No credit score** (not in the system)
+
+Traditional lenders see **zero creditworthiness**. HerLedger sees **strong financial reputation**.
+
+---
+
+## The Solution: Capture Real Transactions
+
+HerLedger creates an immutable record of business activity by capturing three core data types:
+
+### 1. Sales & Revenue
+
+**What we record:**
+- When you make a sale
+- How much it was for
+- Who you sold to
+- Payment terms (cash, credit, partial)
+
+**Why it matters:**
+- Proves business is actually generating revenue
+- Shows consistency over time
+- Demonstrates customer base size
+- Reveals seasonal patterns
+
+**Example:**
+```
+Event: Sale
+Date: 2024-01-15
+Amount: $125 USD
+Buyer: Mohammed's Trading Co
+Status: Completed
+```
+
+### 2. Payments & Obligations
+
+**What we record:**
+- When you pay suppliers
+- Loan repayments
+- Invoice settlements
+- Rent, utilities, taxes
+
+**Why it matters:**
+- Proves you can manage obligations
+- Shows payment discipline
+- Indicates cash flow health
+- Demonstrates responsibility
+
+**Example:**
+```
+Event: Payment
+Date: 2024-01-16
+Amount: $200 USD
+Payee: Textile Supplier Ltd
+Invoice #: INV-2024-001
+Status: On-time
+```
+
+### 3. Receivables & Collections
+
+**What we record:**
+- Invoices sent to customers
+- Payment deadlines
+- Partial payments received
+- Disputed amounts
+- Collection timeline
+
+**Why it matters:**
+- Shows customer payment behavior
+- Reveals default rates
+- Indicates collection effectiveness
+- Proves customer relationships
+
+**Example:**
+```
+Event: Receivable
+Date: 2024-01-15
+Amount: $500 USD
+Customer: Retail Shop ABC
+Due: 2024-02-15
+Status: Pending payment
+```
+
+---
+
+## Building Your Reputation Score
+
+HerLedger doesn't have a single "credit score." Instead, we capture a complete picture:
+
+### Reputation Dimensions
+
+| Dimension | What We Measure | Why It Matters |
+|-----------|-----------------|---|
+| **Volume** | Total transaction value over time | Shows business scale |
+| **Consistency** | Regularity and predictability | Shows reliability |
+| **Timeliness** | Payment punctuality | Shows responsibility |
+| **Relationships** | Number of counterparties | Shows business viability |
+| **Resolution** | How disputes are handled | Shows integrity |
+| **Growth** | Trend over time | Shows business trajectory |
+| **Verification** | Attestation rate | Shows transparency |
+
+### Example: Calculating Reputation
+
+**Amara's Profile (6 months):**
+- 150 sales ($12,000 total)
+- 45 on-time payments ($8,500 total)
+- 95 outstanding receivables ($4,200 total, 92% collected)
+- 15 unique customers
+- 1 dispute (resolved fairly)
+- 12 attestations from counterparties
+
+**Reputation Profile:**
+- ✅ **Consistency:** 50 events/month (predictable)
+- ✅ **Timeliness:** 95% on-time (trustworthy)
+- ✅ **Relationships:** 15 counterparties (not isolated)
+- ✅ **Growth:** $2,000→$4,000/month (trending up)
+- ✅ **Verification:** 12 third-party attestations (transparent)
+
+**Lender View:** "Moderate risk, but strong operational fundamentals"
+
+---
+
+## Types of Events Captured
+
+### Sales Events
+- Completed sales (cash or credit)
+- Partial payments on credit sales
+- Canceled orders with reason
+
+### Payment Events
+- Supplier payments
+- Loan repayments
+- Utility/rent payments
+- Tax payments
+
+### Receivable Events
+- Invoices issued
+- Partial customer payments
+- Overdue alerts
+- Collections
+
+### Personnel Events
+- Hiring/staffing changes
+- Payroll data (optional)
+- Team transitions
+
+### Operational Events
+- Supply chain disruptions
+- Facility changes
+- Partnerships formed/ended
+- Inventory adjustments
+
+---
+
+## Privacy & Data Ownership
+
+**Key principle:** You own your data. You decide who sees what.
+
+### Privacy Controls
+
+You can:
+- ✅ Hide specific transactions from certain viewers
+- ✅ Share reputation summary without detailed transactions
+- ✅ Prove specific claims without full disclosure
+- ✅ Control what attesters see
+- ✅ Revoke access to old data
+
+**You cannot:**
+- ❌ Hide events from regulatory authorities
+- ❌ Alter recorded transactions
+- ❌ Delete your complete history
+
+### Selective Disclosure
+
+**Example:** Showing creditworthiness to lender
+
+```
+Lender asks: "How reliable are you?"
+
+You share:
+- Last 6 months of sales data
+- Payment history (past 12 months)
+- Reputation score
+- Third-party attestations
+
+You keep private:
+- Customer names
+- Specific profit margins
+- Supplier details
+- Operational costs
+```
+
+---
+
+## From Reputation to Credit
+
+### The Credit Application Process
+
+**Before (Traditional):**
+1. Applicant lacks documentation
+2. Lender has no way to verify claims
+3. Lender declines application
+
+**After (HerLedger):**
+1. Applicant builds 6-month reputation record
+2. Lender reviews on-chain attestations
+3. Lender approves credit based on data
+
+### What Lenders See
+
+Lenders can verify:
+- **Authenticity** — Events are cryptographically signed
+- **Completeness** — Full transaction history is visible
+- **Consistency** — Pattern analysis over 6-12 months
+- **Corroboration** — Third parties have attested to events
+- **Reliability** — On-time payment percentage
+- **Growth** — Trending revenue and transaction volume
+
+### Credit Decisions
+
+**Low Risk:**
+- 12+ months of consistent history
+- 90%+ on-time payment rate
+- 10+ third-party attestations
+- Growing transaction volume
+
+**Moderate Risk:**
+- 6+ months of consistent history
+- 75%+ on-time payment rate
+- 5+ third-party attestations
+- Stable or growing volume
+
+**Higher Risk:**
+- Less than 6 months history
+- Less than 75% on-time rate
+- Few attestations
+- Declining volume
+
+---
+
+## Real Impact: The Amara Story
+
+**Amara: Street vendor in Lagos**
+
+**Before HerLedger:**
+- Sold goods daily
+- Had regular customers
+- **But:** Invisible to financial system
+- **Result:** No access to credit, inventory loans blocked
+
+**After HerLedger (6 months):**
+- Recorded 180 transactions
+- Got 15 customer attestations
+- Demonstrated 98% payment reliability
+- **Result:** Successfully applied for $2,000 inventory loan
+
+**After 12 months:**
+- $50,000 in recorded transactions
+- 50+ customer attestations
+- 99% payment record
+- **Result:** Qualified for $10,000 business expansion loan
+
+**Impact:** Amara's business grew 10x using the credit from reputation-based lending.
+
+---
+
+## Key Takeaways
+
+1. **Real activity matters** — Every transaction you record builds evidence
+2. **Consistency is key** — Regular small transactions beat sporadic large ones
+3. **Verification amplifies** — Third-party attestations boost credibility
+4. **Data is yours** — You control what's shared and with whom
+5. **Reputation is portable** — Your history moves with you globally
+
+---
+
+## Next Steps
+
+- 📖 **[Verifiable Credentials](/concepts/credentials)** — How attestations work
+- 📖 **[Event Lifecycle](/concepts/lifecycle)** — From recording to resolution
+- 🔧 **[API Reference](/api/)** — How to record transactions programmatically
+- 🚀 **[5-Minute Quickstart](/getting-started/quickstart)** — Start recording your business
+
+---
+
+**Your business activity is valuable. HerLedger makes it visible.**

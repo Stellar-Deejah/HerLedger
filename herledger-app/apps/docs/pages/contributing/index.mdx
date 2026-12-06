@@ -1,0 +1,331 @@
+---
+title: Contributing to HerLedger
+description: Guidelines for contributing code, documentation, and ideas
+---
+
+# Contributing to HerLedger
+
+HerLedger is open source and we welcome contributions from the community!
+
+## Ways to Contribute
+
+- **Code** — Fix bugs, build features, improve performance
+- **Documentation** — Write guides, improve clarity, translate docs
+- **Testing** — Report bugs, test new features, suggest improvements
+- **Design** — UI/UX improvements, visual design, accessibility
+- **Community** — Help others, answer questions, share knowledge
+
+## Getting Started
+
+### Prerequisites
+
+- Node.js 24.x or 22.12+
+- pnpm 9.15.9+
+- PostgreSQL 16+ (or Docker)
+- Git
+
+### Setup Development Environment
+
+```bash
+# Fork and clone repository
+git clone https://github.com/YOUR_USERNAME/HerLedger.git
+cd HerLedger
+
+# Install dependencies
+cd herledger-app
+pnpm install --frozen-lockfile
+
+# Create feature branch
+git checkout -b feature/your-feature-name
+
+# Start development
+pnpm dev
+```
+
+---
+
+## Development Workflow
+
+### 1. Create Issue
+
+Before working on something, check existing issues. If not found, create one:
+
+- **Bug Report:** Describe the issue, reproduction steps, expected vs actual
+- **Feature Request:** Explain the feature, why it's needed, expected behavior
+- **Discussion:** Ask questions, propose ideas
+
+### 2. Branch Naming
+
+```
+feature/description        # New feature
+fix/description           # Bug fix
+docs/description          # Documentation
+test/description          # Test improvements
+refactor/description      # Code refactoring
+```
+
+### 3. Code Standards
+
+**TypeScript:**
+- Strict mode enabled
+- No `any` types without justification
+- JSDoc comments for exported functions
+- Tests for all new functionality
+
+**Files:**
+- Meaningful names (not `util.ts`, but `eventValidator.ts`)
+- Organized by feature, not layer
+- Max 500 lines per file (break into smaller modules)
+
+**Formatting:**
+- ESLint and Prettier configured
+- Run `pnpm lint --fix` before committing
+- 2-space indentation
+
+### 4. Commit Message Format
+
+```
+type(scope): subject
+
+body
+
+footer
+```
+
+**Types:**
+- `feat:` New feature
+- `fix:` Bug fix
+- `docs:` Documentation
+- `test:` Tests
+- `refactor:` Code refactoring
+- `style:` Formatting (no logic change)
+- `chore:` Dependencies, build files
+
+**Example:**
+```
+feat(events): add event dispute API
+
+Add POST /events/{id}/dispute endpoint to begin dispute
+process. Includes validation, notification, and blockchain
+recording.
+
+Closes #123
+```
+
+### 5. Push to Fork
+
+```bash
+git push origin feature/your-feature-name
+```
+
+### 6. Create Pull Request
+
+- Base: `main`
+- Title: Concise description
+- Description: What changes, why, how to test
+- Link related issues: "Closes #123"
+
+---
+
+## Pull Request Process
+
+1. **Automated Checks**
+   - GitHub Actions runs: lint, type check, tests, build
+   - Must pass before review
+
+2. **Code Review**
+   - Maintainers review code
+   - Feedback provided via comments
+   - Address feedback, push changes (don't rebase)
+
+3. **Approval**
+   - Needs 1 approval from maintainers
+   - All conversations resolved
+   - CI passing
+
+4. **Merge**
+   - Squash & merge (keeps history clean)
+   - Delete feature branch
+
+---
+
+## Testing
+
+### Write Tests
+
+```bash
+# Run tests
+pnpm test
+
+# Watch mode
+pnpm test --watch
+
+# Coverage
+pnpm test --coverage
+```
+
+**Guidelines:**
+- Test file next to source: `feature.ts` → `feature.test.ts`
+- Use descriptive test names
+- One test per behavior
+- Mock external dependencies
+
+### Example Test
+
+```typescript
+describe('createEvent', () => {
+  it('should create event with valid input', async () => {
+    const event = await createEvent({
+      businessId: 'biz_123',
+      type: 'Sale',
+      amount: 500,
+    });
+    
+    expect(event).toHaveProperty('id');
+    expect(event.type).toBe('Sale');
+  });
+
+  it('should reject negative amount', async () => {
+    expect(() => createEvent({
+      amount: -100,
+    })).toThrow('Amount must be positive');
+  });
+});
+```
+
+---
+
+## Documentation
+
+### Writing Documentation
+
+- Use Markdown (`.mdx` for interactive content)
+- Clear headings and sections
+- Code examples with syntax highlighting
+- Link to related pages
+- Keep it up-to-date with code
+
+### Documentation Location
+
+- **API docs:** `/docs/pages/api/`
+- **Guides:** `/docs/pages/`
+- **Code comments:** JSDoc in source
+
+### Example Doc Structure
+
+```markdown
+# Title
+
+Brief intro.
+
+## Overview
+
+Longer explanation.
+
+## Examples
+
+```typescript
+// Code example
+```
+
+## Related
+
+- [Link 1](/path/)
+- [Link 2](/path/)
+```
+
+---
+
+## Code Review Checklist
+
+Reviewers check for:
+
+- ✅ Code follows style guidelines
+- ✅ Tests cover new functionality
+- ✅ No console.logs or debug code
+- ✅ Documentation updated
+- ✅ Commits are logical and clean
+- ✅ No breaking changes (or documented)
+- ✅ Performance impact considered
+- ✅ Security best practices followed
+
+---
+
+## Common Issues & Solutions
+
+### "npm ERR! code ERESOLVE"
+
+```bash
+pnpm install --no-frozen-lockfile
+```
+
+### "Port 3000 already in use"
+
+```bash
+PORT=3001 pnpm dev
+```
+
+### Tests failing locally
+
+```bash
+# Clear cache
+pnpm test --clearCache
+
+# Run specific test
+pnpm test events.test.ts
+```
+
+---
+
+## Community
+
+- 💬 **GitHub Discussions** — Ask questions, share ideas
+- 🐛 **GitHub Issues** — Report bugs, request features
+- 📧 **Email** — Contact maintainers: team@herledger.app
+
+---
+
+## Code of Conduct
+
+Please note that this project is released with a [Contributor Code of Conduct](CODE_OF_CONDUCT.md). By participating in this project you agree to abide by its terms.
+
+**TL;DR:**
+- Be respectful and inclusive
+- No harassment or discrimination
+- Assume good intent
+- Address conflicts privately first
+
+---
+
+## Recognition
+
+Contributors are recognized in:
+- GitHub repository contributors list
+- Release notes for significant contributions
+- Hall of fame (coming soon)
+
+---
+
+## Legal
+
+By contributing, you agree that your contributions are licensed under the same license as the project (see LICENSE file).
+
+---
+
+## Development Guides
+
+- 📖 **[Development Setup](/contributing/development)** — Detailed setup
+- 🧪 **[Testing Guide](/contributing/testing)** — How to write tests
+- 📝 **[Documentation Guide](/contributing/documentation)** — Writing docs
+
+---
+
+## Questions?
+
+- 📖 Read [Contributing Guide](CONTRIBUTING.md) in repo
+- 💬 Ask in GitHub Discussions
+- 📧 Email: team@herledger.app
+
+---
+
+**We appreciate your contribution, no matter how small. Thank you!**

@@ -1,0 +1,111 @@
+---
+title: Events API
+description: Transaction recording and management endpoints
+---
+
+# Events API
+
+Record, verify, and manage transaction events.
+
+## Endpoints
+
+### Create Event
+
+`POST /events`
+
+Record a new transaction event.
+
+**Request:**
+```json
+{
+  "type": "Sale",
+  "amount": 50000,
+  "counterpartyId": "partner_123",
+  "date": "2024-01-15T14:30:00Z"
+}
+```
+
+**Response:**
+```json
+{
+  "id": "evt_123456",
+  "type": "Sale",
+  "amount": 50000,
+  "status": "pending",
+  "createdAt": "2024-01-15T14:30:00Z"
+}
+```
+
+---
+
+### Get Event
+
+`GET /events/{eventId}`
+
+Retrieve event details.
+
+**Response:**
+```json
+{
+  "id": "evt_123456",
+  "type": "Sale",
+  "amount": 50000,
+  "counterpartyId": "partner_123",
+  "status": "verified",
+  "verifiedAt": "2024-01-16T10:30:00Z",
+  "credentialId": "cred_xyz123"
+}
+```
+
+---
+
+### List Events
+
+`GET /events`
+
+List events for business.
+
+**Query Parameters:**
+- `status` (pending, verified, disputed, revoked)
+- `type` (Sale, Payment, Receivable)
+- `startDate` (ISO 8601)
+- `endDate` (ISO 8601)
+- `limit` (default: 50)
+- `offset` (default: 0)
+
+---
+
+### Verify Event
+
+`POST /events/{eventId}/verify`
+
+Verify an event as counterparty.
+
+**Request:**
+```json
+{
+  "signature": "0x..."
+}
+```
+
+---
+
+### Dispute Event
+
+`POST /events/{eventId}/dispute`
+
+Challenge an event.
+
+**Request:**
+```json
+{
+  "reason": "Amount is incorrect. Should be $300, not $500"
+}
+```
+
+---
+
+## Related
+
+- 📖 [API Reference](/api/)
+- 📖 [Event Lifecycle](/concepts/lifecycle/)

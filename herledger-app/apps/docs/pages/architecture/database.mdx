@@ -1,0 +1,412 @@
+---
+title: Database Schema & Queries
+description: PostgreSQL database design and key queries
+---
+
+# Database Schema & Queries
+
+HerLedger uses PostgreSQL 16 with Prisma ORM for type-safe database access.
+
+## Schema Overview
+
+### Core Tables
+
+**users**
+- User account management
+- Authentication credentials
+- Profile information
+
+**businesses**
+- Business registration
+- Metadata and details
+- Reputation metrics
+
+**events**
+- Recorded transactions
+- Event history
+- State management
+
+**attestations**
+- Verifiable credentials
+- Signatures
+- Verification status
+
+**disputes**
+- Transaction disputes
+- Evidence
+- Resolutions
+
+**permissions**
+- Role-based access control
+- User roles and permissions
+
+### Relationship Diagram
+
+```
+users (1) ─────→ (many) businesses
+  │
+  └─────→ (many) permissions
+
+businesses (1) ─────→ (many) events
+  │
+  └─────→ (many) attestations
+
+events (1) ─────→ (many) attestations
+  │
+  └─────→ (many) disputes
+
+attestations (1) ─────→ (many) disputes
+```
+
+---
+
+## Table Definitions
+
+### users
+
+```prisma
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  passwordHash    String
+  businesses      Business[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+```
+
+**Indexes:**
+- `email` (unique)
+- `createdAt`
+
+### businesses
+
+```prisma
+model Business {
+  id              String    @id @default(cuid())
+  ownerId         String
+  owner           User      @relation(fields: [ownerId], references: [id])
+  name            String
+  industry        String
+  region          String
+  metadata        Json?
+  status          String    @default("active")
+  events          Event[]
+  attestations    Attestation[]
+  disputes        Dispute[]
+  reputation      Float     @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([ownerId, name])
+  @@fulltext([name])
+}
+```
+
+**Indexes:**
+- `ownerId`
+- `name` (full-text)
+- `status`
+- `reputation`
+
+### events
+
+```prisma
+model Event {
+  id              String    @id @default(cuid())
+  businessId      String
+  business        Business  @relation(fields: [businessId], references: [id])
+  type            String    // "Sale", "Payment", "Receivable"
+  amount          Decimal   @db.Decimal(18,2)
+  currency        String    @default("USD")
+  counterpartyId  String?
+  status          String    @default("pending")
+  verified        Boolean   @default(false)
+  verifierId      String?
+  attestations    Attestation[]
+  disputes        Dispute[]
+  createdAt       DateTime  @default(now())
+  verifiedAt      DateTime?
+  updatedAt       DateTime  @updatedAt
+
+  @@index([businessId])
+  @@index([status])
+  @@index([createdAt])
+}
+```
+
+**Indexes:**
+- `businessId`
+- `status`
+- `createdAt`
+- Composite: `(businessId, status)`
+
+### attestations
+
+```prisma
+model Attestation {
+  id              String    @id @default(cuid())
+  eventId         String
+  event           Event     @relation(fields: [eventId], references: [id])
+  businessId      String
+  business        Business  @relation(fields: [businessId], references: [id])
+  issuerId        String
+  claim           Json
+  signature       String    @db.LongText
+  status          String    @default("active")
+  expiresAt       DateTime?
+  revokedAt       DateTime?
+  credentialId    String?   @unique
+  createdAt       DateTime  @default(now())
+
+  @@index([eventId])
+  @@index([businessId])
+  @@index([issuerId])
+}
+```
+
+**Indexes:**
+- `eventId`
+- `businessId`
+- `issuerId`
+
+### disputes
+
+```prisma
+model Dispute {
+  id              String    @id @default(cuid())
+  eventId         String
+  event           Event     @relation(fields: [eventId], references: [id])
+  challengerId    String
+  reason          String    @db.Text
+  status          String    @default("open")
+  evidence        Json?
+  decision        String?   // "uphold", "correct", "revoke"
+  resolvedAt      DateTime?
+  resolution      Json?
+  createdAt       DateTime  @default(now())
+  deadline        DateTime
+
+  @@index([eventId])
+  @@index([status])
+}
+```
+
+**Indexes:**
+- `eventId`
+- `status`
+
+---
+
+## Key Queries
+
+### Business Reputation Calculation
+
+```sql
+SELECT 
+  b.id,
+  b.name,
+  COUNT(e.id) as total_events,
+  SUM(CASE WHEN e.verified = true THEN e.amount ELSE 0 END) as verified_amount,
+  COUNT(CASE WHEN e.verified = true THEN 1 END) as verified_count,
+  ROUND(100.0 * COUNT(CASE WHEN e.verified = true THEN 1 END) / COUNT(e.id), 2) as verification_rate,
+  COUNT(a.id) as credential_count,
+  ROUND(SUM(e.amount)::numeric, 2) as total_volume
+FROM businesses b
+LEFT JOIN events e ON b.id = e.businessId
+LEFT JOIN attestations a ON b.id = a.businessId
+WHERE b.id = $1
+GROUP BY b.id, b.name;
+```
+
+### Top Businesses by Reputation
+
+```sql
+SELECT 
+  b.id,
+  b.name,
+  b.reputation,
+  COUNT(e.id) as event_count,
+  SUM(e.amount) as total_volume
+FROM businesses b
+LEFT JOIN events e ON b.id = e.businessId
+WHERE b.status = 'active'
+GROUP BY b.id, b.name, b.reputation
+ORDER BY b.reputation DESC
+LIMIT 50;
+```
+
+### Event Timeline
+
+```sql
+SELECT 
+  e.id,
+  e.type,
+  e.amount,
+  e.status,
+  e.createdAt,
+  e.verifiedAt,
+  COUNT(a.id) as attestation_count
+FROM events e
+LEFT JOIN attestations a ON e.id = a.eventId AND a.status = 'active'
+WHERE e.businessId = $1
+GROUP BY e.id
+ORDER BY e.createdAt DESC
+LIMIT 100;
+```
+
+### Pending Verifications
+
+```sql
+SELECT 
+  e.id,
+  e.businessId,
+  b.name as business_name,
+  e.type,
+  e.amount,
+  e.createdAt,
+  EXTRACT(DAY FROM NOW() - e.createdAt) as days_pending
+FROM events e
+JOIN businesses b ON e.businessId = b.id
+WHERE e.status = 'pending'
+AND e.createdAt > NOW() - INTERVAL '30 days'
+ORDER BY e.createdAt ASC;
+```
+
+### Open Disputes
+
+```sql
+SELECT 
+  d.id,
+  d.eventId,
+  e.businessId,
+  b.name,
+  d.reason,
+  d.status,
+  EXTRACT(DAY FROM d.deadline - NOW()) as days_until_deadline,
+  d.createdAt
+FROM disputes d
+JOIN events e ON d.eventId = e.id
+JOIN businesses b ON e.businessId = b.id
+WHERE d.status = 'open'
+ORDER BY d.deadline ASC;
+```
+
+---
+
+## Performance Optimization
+
+### Indexes
+
+All tables have strategic indexes:
+- **Foreign keys** — Automatic index for joins
+- **Status fields** — Fast filtering by state
+- **Timestamps** — Efficient date range queries
+- **Full-text** — Business name search
+- **Composite indexes** — Common filter combinations
+
+### Query Patterns
+
+**1. Reputation Calculation** (runs daily)
+```prisma
+// Pre-calculate and cache reputation
+await updateBusinessReputation(businessId);
+```
+
+**2. Event Verification** (real-time)
+```prisma
+// Quick lookup of event status
+const event = await event.findUnique({
+  where: { id: eventId },
+  select: { status, verifiedAt, attestations: true }
+});
+```
+
+**3. Dispute Resolution** (triggered by arbitration)
+```prisma
+// Update event and related records atomically
+await prisma.$transaction([
+  prisma.event.update({...}),
+  prisma.dispute.update({...}),
+  prisma.attestation.update({...}),
+]);
+```
+
+---
+
+## Data Integrity
+
+### ACID Compliance
+
+PostgreSQL ensures:
+- **Atomicity** — Transactions all-or-nothing
+- **Consistency** — Foreign key constraints
+- **Isolation** — No dirty reads
+- **Durability** — On-disk persistence
+
+### Constraints
+
+**Foreign Keys**
+```prisma
+business.events → event
+event.attestations → attestation
+event.disputes → dispute
+```
+
+**Unique Constraints**
+```prisma
+users.email
+businesses (ownerId, name)
+attestations.credentialId
+```
+
+---
+
+## Backup & Recovery
+
+### Automatic Backups
+
+Neon (managed PostgreSQL) provides:
+- Daily automated backups
+- 30-day retention
+- Point-in-time recovery
+- Geographic redundancy
+
+### Manual Export
+
+```bash
+# Export database
+pg_dump postgresql://... > backup.sql
+
+# Restore from backup
+psql postgresql://... < backup.sql
+```
+
+---
+
+## Migration Management
+
+### Prisma Migrations
+
+```bash
+# Create new migration
+pnpm db:migrate dev --name add_new_field
+
+# Apply migrations to database
+pnpm db:migrate deploy
+
+# Reset database (dev only!)
+pnpm db:reset
+```
+
+---
+
+## Next Steps
+
+- 📖 **[Smart Contracts](/architecture/contracts)** — On-chain data
+- 🔧 **[API Reference](/api/)** — How to query via REST
+- 🏗️ **[Architecture Overview](/architecture/)** — Full system design
+
+---
+
+**Data integrity and performance are built into every query.**

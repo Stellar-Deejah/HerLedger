@@ -1,0 +1,188 @@
+---
+title: API Reference
+description: RESTful API endpoints for HerLedger
+---
+
+# API Reference
+
+HerLedger provides a comprehensive REST API for interacting with the platform programmatically.
+
+## Base URL
+
+```
+https://api.herledger.app/api/v1
+```
+
+## Authentication
+
+All requests (except `/auth/register` and `/auth/login`) require a Bearer token:
+
+```bash
+Authorization: Bearer <your_jwt_token>
+```
+
+## Response Format
+
+```json
+{
+  "status": "success",
+  "data": { },
+  "timestamp": "2024-01-15T14:30:00Z"
+}
+```
+
+## Endpoints
+
+### Authentication
+
+- `POST /auth/register` — Register new user
+- `POST /auth/login` — Login and receive token
+- `POST /auth/logout` — Logout
+- `POST /auth/refresh` — Refresh token
+
+### Businesses
+
+- `POST /businesses` — Create business
+- `GET /businesses/{id}` — Get business details
+- `GET /businesses` — List your businesses
+- `PUT /businesses/{id}` — Update business
+
+### Events (Transactions)
+
+- `POST /events` — Record new event
+- `GET /events/{id}` — Get event details
+- `GET /events` — List your events
+- `POST /events/{id}/verify` — Verify event
+- `POST /events/{id}/dispute` — Dispute event
+
+### Attestations
+
+- `POST /attestations` — Issue credential
+- `GET /attestations/{id}` — Get credential
+- `GET /attestations` — List credentials
+- `POST /attestations/{id}/revoke` — Revoke credential
+
+### Disputes
+
+- `GET /disputes/{id}` — Get dispute details
+- `GET /disputes` — List disputes
+- `POST /disputes/{id}/resolve` — Resolve dispute
+
+---
+
+## Example Usage
+
+### Register a Business
+
+```bash
+curl -X POST https://api.herledger.app/api/v1/businesses \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Amara Trading",
+    "industry": "Retail",
+    "region": "Lagos, Nigeria"
+  }'
+```
+
+### Record a Sale
+
+```bash
+curl -X POST https://api.herledger.app/api/v1/events \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "Sale",
+    "amount": 50000,
+    "counterpartyId": "partner_123",
+    "date": "2024-01-15T14:30:00Z"
+  }'
+```
+
+### Verify an Event
+
+```bash
+curl -X POST https://api.herledger.app/api/v1/events/{eventId}/verify \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "signature": "0x..."
+  }'
+```
+
+---
+
+## Rate Limiting
+
+- **100 requests** per minute per IP
+- **1,000 requests** per hour per authenticated user
+
+## Error Handling
+
+```json
+{
+  "status": "error",
+  "error": {
+    "code": "INVALID_INPUT",
+    "message": "Amount must be positive",
+    "field": "amount"
+  }
+}
+```
+
+---
+
+## Detailed Endpoint Documentation
+
+For complete API documentation including request/response schemas, see:
+
+- 📚 **[Businesses API](/api/businesses)** — Business management endpoints
+- 📚 **[Events API](/api/events)** — Transaction recording and querying
+- 📚 **[Attestations API](/api/attestations)** — Credential endpoints
+- 📚 **[Disputes API](/api/disputes)** — Dispute management
+
+## OpenAPI Specification
+
+Download the full OpenAPI specification:
+
+```
+GET /api/openapi.json
+```
+
+Can be imported into Postman, Swagger UI, or other tools.
+
+---
+
+## SDKs
+
+Official SDKs (coming soon):
+- JavaScript/TypeScript
+- Python
+- Go
+
+---
+
+## Webhooks
+
+Enable real-time notifications for events:
+
+- Event verified
+- Attestation received
+- Dispute opened
+- Dispute resolved
+
+Configure webhooks in [account settings](/settings).
+
+---
+
+## Examples
+
+- JavaScript client library (coming soon)
+- Python integration guide
+- cURL examples (see above)
+
+---
+
+## Support
+
+Need help? See [Contributing](/contributing/) or open a [GitHub Issue](https://github.com/Stellar-Deejah/HerLedger/issues).

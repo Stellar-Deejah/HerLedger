@@ -1,0 +1,103 @@
+---
+title: Businesses API
+description: Business management endpoints
+---
+
+# Businesses API
+
+Manage business registration, profiles, and metadata.
+
+## Endpoints
+
+### Create Business
+
+`POST /businesses`
+
+Register a new business.
+
+**Request:**
+```json
+{
+  "name": "Amara Trading",
+  "industry": "Retail",
+  "region": "Lagos, Nigeria"
+}
+```
+
+**Response:**
+```json
+{
+  "id": "biz_123456",
+  "name": "Amara Trading",
+  "industry": "Retail",
+  "region": "Lagos, Nigeria",
+  "createdAt": "2024-01-15T14:30:00Z"
+}
+```
+
+---
+
+### Get Business
+
+`GET /businesses/{businessId}`
+
+Retrieve business details.
+
+**Response:**
+```json
+{
+  "id": "biz_123456",
+  "name": "Amara Trading",
+  "industry": "Retail",
+  "region": "Lagos, Nigeria",
+  "reputation": 85.5,
+  "eventCount": 50,
+  "credentialCount": 15,
+  "createdAt": "2024-01-15T14:30:00Z"
+}
+```
+
+---
+
+### List Businesses
+
+`GET /businesses`
+
+List all businesses owned by user.
+
+**Query Parameters:**
+- `limit` (default: 50)
+- `offset` (default: 0)
+- `sort` (default: "createdAt")
+
+**Response:**
+```json
+{
+  "businesses": [...],
+  "total": 5,
+  "limit": 50,
+  "offset": 0
+}
+```
+
+---
+
+### Update Business
+
+`PUT /businesses/{businessId}`
+
+Update business information.
+
+**Request:**
+```json
+{
+  "industry": "Manufacturing"
+}
+```
+
+---
+
+## Related
+
+- 📖 [API Reference](/api/)
+- 📖 [Architecture](/architecture/)

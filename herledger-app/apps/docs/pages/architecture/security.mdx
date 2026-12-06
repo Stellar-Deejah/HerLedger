@@ -1,0 +1,414 @@
+---
+title: Security Architecture
+description: Threat model, mitigations, and security best practices
+---
+
+# Security Architecture
+
+HerLedger implements multiple layers of security to protect business data and prevent fraud.
+
+## Threat Model
+
+### Threat 1: Unauthorized Data Access
+
+**Attack:** User accesses another business's data
+
+**Mitigation:**
+- Role-based access control (RBAC)
+- JWT authentication with expiry
+- Database-level permissions
+- Audit logging of all data access
+
+**Implementation:**
+```typescript
+// Verify user owns business before returning data
+const business = await Business.findUnique({
+  where: { id: businessId },
+});
+
+if (business.ownerId !== currentUser.id) {
+  throw new UnauthorizedError();
+}
+```
+
+---
+
+### Threat 2: Transaction Forgery
+
+**Attack:** User creates fake transaction events
+
+**Mitigation:**
+- Cryptographic signatures from counterparties
+- Smart contract verification on-chain
+- Immutable blockchain record
+- Counterparty attestation required
+
+**Implementation:**
+- Events require active verification from counterparty
+- Blockchain records event hash as proof
+- Signature verification prevents forgery
+
+---
+
+### Threat 3: Credential Spoofing
+
+**Attack:** Attester issues false credentials
+
+**Mitigation:**
+- Ed25519 signature verification
+- Issuer's public key is authoritative
+- On-chain signature recording
+- Revocation mechanism
+
+**Implementation:**
+```rust
+// Verify credential signature in smart contract
+pub fn verify_credential(credential: &Credential) -> bool {
+  let issuer_pubkey = get_issuer_pubkey(credential.issuer);
+  verify_signature(&credential.claim, &credential.signature, &issuer_pubkey)
+}
+```
+
+---
+
+### Threat 4: Replay Attacks
+
+**Attack:** Reuse old transactions to inflate records
+
+**Mitigation:**
+- Unique event IDs
+- Timestamp validation
+- Nonce tracking
+- Blockchain immutability prevents duplicates
+
+**Implementation:**
+- Each event gets unique ID
+- Timestamp included in event hash
+- Smart contract checks for duplicates
+
+---
+
+### Threat 5: Account Takeover
+
+**Attack:** Attacker gains control of user account
+
+**Mitigation:**
+- Strong password requirements
+- Optional 2FA (future)
+- Secure session tokens
+- IP-based anomaly detection (future)
+
+**Implementation:**
+- Password hashing with bcrypt
+- JWT refresh token rotation
+- Session timeout (30 minutes)
+- Logout on suspicious activity
+
+---
+
+## Security Layers
+
+### Layer 1: Transport Security
+
+**HTTPS/TLS**
+- All APIs use HTTPS
+- Certificate pinning (future)
+- Secure WebSocket for real-time (future)
+
+**Configuration:**
+```
+API Endpoint: https://api.herledger.app/api
+Frontend: https://www.herledger.app
+```
+
+---
+
+### Layer 2: Authentication
+
+**JWT Tokens**
+- Issued on login
+- 1-hour expiry
+- Refresh tokens for renewal
+- Subject and expiry encoded in token
+
+**Token Format:**
+```json
+{
+  "sub": "user_id_12345",
+  "email": "user@example.com",
+  "iat": 1704067200,
+  "exp": 1704070800,
+  "roles": ["business_owner"]
+}
+```
+
+**Verification:**
+```typescript
+// Verify token on each request
+const decoded = jwt.verify(token, JWT_SECRET);
+if (decoded.exp < Date.now() / 1000) {
+  throw new TokenExpiredError();
+}
+```
+
+---
+
+### Layer 3: Authorization
+
+**Role-Based Access Control**
+
+| Role | Permissions |
+|------|-------------|
+| Business Owner | Create events, request attestations, manage own business |
+| Attestor | Verify events, issue credentials, sign transactions |
+| Admin | View all data, resolve disputes, manage users |
+
+**Implementation:**
+```typescript
+// Check permission before action
+const hasPermission = user.roles.includes('business_owner');
+if (!hasPermission) {
+  throw new PermissionDeniedError();
+}
+```
+
+---
+
+### Layer 4: Data Validation
+
+**Input Validation**
+- All inputs validated against schema
+- Type checking with TypeScript
+- Sanitization of strings
+- Range checks on numbers
+
+**Example:**
+```typescript
+const eventSchema = z.object({
+  amount: z.number().positive().max(1000000),
+  counterpartyId: z.string().uuid(),
+  date: z.date().max(new Date()),
+  type: z.enum(['Sale', 'Payment', 'Receivable']),
+});
+
+const validated = eventSchema.parse(input);
+```
+
+---
+
+### Layer 5: Database Security
+
+**Access Control**
+- Encrypted connections to database
+- IP-based access restrictions
+- Read replicas for queries
+- No direct SSH access to database
+
+**Encryption:**
+- CONNECTION_URL uses SSL
+- Sensitive fields encrypted at rest (future)
+- Backups encrypted
+
+**Configuration:**
+```env
+DATABASE_URL="postgresql://user:pass@host/db?sslmode=require"
+```
+
+---
+
+### Layer 6: Blockchain Security
+
+**Smart Contract Security**
+- Ed25519 signatures for verification
+- Access control in contract functions
+- Nonce tracking prevents replay
+- Immutable state transitions
+
+**Signature Verification:**
+```rust
+pub fn verify_signature(data: &Bytes, sig: &Bytes, pubkey: &Bytes) -> bool {
+  ed25519_verify(&data, &sig, &pubkey)
+}
+```
+
+---
+
+## Security Best Practices
+
+### Password Security
+
+**Requirements:**
+- Minimum 12 characters
+- Mix of uppercase, lowercase, digits, symbols
+- No common patterns or dictionary words
+- Hashed with bcrypt (12 rounds)
+
+**NOT stored:** Passwords never logged or transmitted in plaintext
+
+---
+
+### Session Management
+
+**Token Lifecycle:**
+1. User logs in
+2. API issues JWT access token (1 hour)
+3. User stores token securely
+4. Token sent with each API request
+5. Token expires after 1 hour
+6. User can refresh token without re-login
+7. Logout invalidates refresh token
+
+**Secure Storage:**
+```typescript
+// Store in httpOnly cookie (not localStorage)
+res.setHeader('Set-Cookie', `token=${jwt}; HttpOnly; Secure; SameSite=Strict`);
+```
+
+---
+
+### API Security
+
+**Rate Limiting**
+- 100 requests per minute per IP
+- 1,000 requests per hour per user
+- Slower for sensitive endpoints (login, password reset)
+
+**CORS Policy**
+- Allowed origins: https://www.herledger.app
+- Methods: GET, POST, PUT, DELETE
+- Credentials: included
+
+**CSRF Protection**
+- SameSite cookies
+- CSRF tokens for state-changing operations (future)
+
+---
+
+### Logging & Monitoring
+
+**What We Log:**
+- Authentication attempts
+- Failed permission checks
+- Data access by user and resource
+- Error events
+- Contract calls
+
+**What We DON'T Log:**
+- Passwords or tokens
+- Private keys
+- Full request/response bodies
+- Sensitive personal data
+
+**Monitoring:**
+```
+Alerts for:
+- Failed login attempts (>5 in 5 minutes)
+- Unusual data access patterns
+- Contract call failures
+- Database connection errors
+```
+
+---
+
+### Incident Response
+
+**Security Incident Process:**
+
+1. **Detect** — Anomaly alert or report
+2. **Assess** — Determine impact and scope
+3. **Contain** — Prevent further damage
+4. **Investigate** — Root cause analysis
+5. **Remediate** — Fix vulnerability
+6. **Communicate** — Notify affected users
+7. **Document** — Postmortem and improvements
+
+---
+
+## Compliance
+
+### Standards
+
+- **OWASP Top 10** — Mitigations for common web vulnerabilities
+- **NIST Cybersecurity Framework** — Security controls
+- **SOC 2 Type II** — Planned for production
+
+### Privacy
+
+- **Data Minimization** — Collect only necessary data
+- **User Control** — Users manage their data
+- **Transparency** — Clear privacy policies
+- **Encryption** — Data protected in transit and at rest
+
+---
+
+## Cryptography
+
+### Algorithms Used
+
+| Use | Algorithm | Details |
+|-----|-----------|---------|
+| Password Hashing | bcrypt | 12 rounds, salt generated |
+| JWT Signing | HMAC-SHA256 | Secret key-based |
+| Credential Signing | Ed25519 | Public/private keypair |
+| Secure Random | CSPRNG | Node.js crypto module |
+
+---
+
+## Security Checklist
+
+- ✅ HTTPS on all endpoints
+- ✅ JWT authentication with expiry
+- ✅ RBAC authorization
+- ✅ Input validation and sanitization
+- ✅ SQL injection prevention (Prisma ORM)
+- ✅ XSS protection (React escaping)
+- ✅ CSRF protection (SameSite cookies)
+- ✅ Rate limiting
+- ✅ Audit logging
+- ✅ Error handling (no info leakage)
+- ✅ Cryptographic signatures
+- ✅ Blockchain immutability
+
+---
+
+## Future Improvements
+
+- 🔒 Two-factor authentication (2FA)
+- 🔒 Hardware security keys support
+- 🔒 Biometric authentication
+- 🔒 End-to-end encryption for sensitive data
+- 🔒 Zero-knowledge proofs for privacy
+- 🔒 Formal security audit
+- 🔒 Bug bounty program
+
+---
+
+## Responsible Disclosure
+
+**Found a vulnerability?**
+
+Please email: security@herledger.app
+
+Do NOT:
+- ❌ Publicly disclose the vulnerability
+- ❌ Access data you're not authorized to see
+- ❌ Modify or delete data
+- ❌ Test on production without permission
+
+**We will:**
+- ✅ Acknowledge receipt within 24 hours
+- ✅ Investigate thoroughly
+- ✅ Notify you of resolution
+- ✅ Credit you in security advisory
+
+---
+
+## Next Steps
+
+- 🔐 **[Architecture Overview](/architecture/)** — Full system design
+- 📖 **[Smart Contracts](/architecture/contracts)** — Blockchain security
+- 🚀 **[Deployment](/deployment/)** — Production security setup
+
+---
+
+**Security is everyone's responsibility. Report issues responsibly.**

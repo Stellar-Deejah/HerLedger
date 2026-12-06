@@ -1,0 +1,154 @@
+---
+title: 5-Minute Quickstart
+description: Get HerLedger running in 5 minutes
+---
+
+# 5-Minute Quickstart
+
+Get HerLedger up and running in just 5 minutes.
+
+## Prerequisites
+
+Before starting, make sure you have:
+
+- **Node.js** 24.x, 22.12+, or 20.19+ ([download](https://nodejs.org/))
+- **pnpm** 9.15.9+ (`npm install -g pnpm`)
+- **PostgreSQL** 16+ or Docker ([install](https://www.postgresql.org/download/))
+- **Git** ([download](https://git-scm.com/))
+
+Verify installations:
+```bash
+node --version    # Should be v24.0.0 or higher
+pnpm --version    # Should be 9.15.9 or higher
+psql --version    # Should be PostgreSQL 16+
+```
+
+## Step 1: Clone Repository (1 min)
+
+```bash
+git clone https://github.com/Stellar-Deejah/HerLedger.git
+cd HerLedger/herledger-app
+```
+
+## Step 2: Install Dependencies (2 min)
+
+```bash
+pnpm install --frozen-lockfile
+pnpm db:generate
+```
+
+This installs all dependencies and generates Prisma client.
+
+## Step 3: Configure Environment (1 min)
+
+```bash
+cp .env.example .env.local
+```
+
+Edit `.env.local` and set:
+
+```env
+# Database (PostgreSQL)
+DATABASE_URL="postgresql://user:password@localhost:5432/herledger"
+
+# Stellar Network
+STELLAR_NETWORK="testnet"  # or "mainnet"
+
+# Optional: API Keys
+# STELLAR_PRIVATE_KEY="S..."
+# ADMIN_API_KEY="..."
+```
+
+> **Quick tip:** If you don't have PostgreSQL running yet, skip to [Option B: Docker PostgreSQL](#option-b-docker-postgresql) in the [Installation & Setup](/getting-started/installation) guide.
+
+## Step 4: Start Development Server (1 min)
+
+```bash
+pnpm dev
+```
+
+You should see:
+```
+▲ Next.js 16.0.0
+  Local:        http://localhost:3000
+  API:          http://localhost:3000/api
+```
+
+## Step 5: Open in Browser
+
+Visit [http://localhost:3000](http://localhost:3000) in your browser.
+
+You should see the HerLedger dashboard. 🎉
+
+## First Action: Register a Business
+
+1. Click **"Sign Up"** in the top right
+2. Enter email and password
+3. Click **"Create Account"**
+4. Enter your business details:
+   - Business name
+   - Industry
+   - Location
+   - Contact email
+5. Click **"Register Business"**
+6. You're now on your dashboard!
+
+## Next Steps
+
+- 📚 **Explore the dashboard** — View your business profile and settings
+- 💰 **Record your first transaction** — Add a sale or payment
+- ✅ **Request attestation** — Ask a trade partner to verify an event
+- 📖 **Read [Core Concepts](/concepts/)** — Understand how reputation is built
+
+## Troubleshooting
+
+### "Cannot connect to PostgreSQL"
+
+Make sure PostgreSQL is running:
+
+**macOS (Homebrew):**
+```bash
+brew services start postgresql
+```
+
+**Linux:**
+```bash
+sudo systemctl start postgresql
+```
+
+**Windows (Docker):**
+```bash
+docker run -d -p 5432:5432 \
+  -e POSTGRES_PASSWORD=password \
+  -e POSTGRES_DB=herledger \
+  postgres:16
+```
+
+Then update `DATABASE_URL` in `.env.local`.
+
+### "Port 3000 already in use"
+
+```bash
+# Use a different port
+PORT=3001 pnpm dev
+```
+
+Then visit [http://localhost:3001](http://localhost:3001)
+
+### "npm ERR! code ERESOLVE"
+
+Your dependencies might be conflicting. Try:
+
+```bash
+pnpm install --no-frozen-lockfile
+```
+
+## Full Setup
+
+For more detailed setup instructions including Docker, environment validation, and troubleshooting, see [Installation & Setup](/getting-started/installation).
+
+---
+
+**That's it! You're now running HerLedger locally.** 🚀
+
+Next: [Learn Core Concepts](/concepts/)

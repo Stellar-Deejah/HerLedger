@@ -1,0 +1,233 @@
+---
+title: Deployment Guide
+description: Deploy HerLedger locally, testnet, and mainnet
+---
+
+# Deployment Guide
+
+Learn how to deploy HerLedger across different environments.
+
+## Deployment Topologies
+
+### Development
+
+```
+Local Machine
+├── Frontend (localhost:3000)
+├── Backend (localhost:3001)
+└── Database (localhost:5432)
+```
+
+**Use for:** Local development, testing
+
+### Staging
+
+```
+Vercel Preview → Railway Staging → Neon Branch
+```
+
+**Use for:** Testing before production, QA
+
+### Production
+
+```
+Vercel Production → Railway Production → Neon Production → Stellar Mainnet
+```
+
+**Use for:** Live users, real value
+
+---
+
+## Local Development
+
+See [Installation & Setup](/getting-started/installation) for complete local setup.
+
+```bash
+# Start development server
+pnpm dev
+
+# Frontend: http://localhost:3000
+# API: http://localhost:3000/api
+```
+
+---
+
+## Testnet Deployment
+
+Deploy to Vercel, Railway, and Stellar Testnet.
+
+### Prerequisites
+
+- GitHub account
+- Vercel account (connected to GitHub)
+- Railway account
+- Neon account
+
+### Step 1: Deploy Frontend to Vercel
+
+1. Go to [Vercel Dashboard](https://vercel.com/dashboard)
+2. Click "Add New" → "Project"
+3. Select GitHub repository: `Stellar-Deejah/HerLedger`
+4. Configure:
+   - Root directory: `herledger-app/apps/web`
+   - Framework: Next.js
+   - Build command: `cd ../.. && pnpm build`
+5. Click "Deploy"
+
+### Step 2: Deploy Backend to Railway
+
+1. Go to [Railway Dashboard](https://railway.app)
+2. Click "Create New"
+3. Select "GitHub Repo"
+4. Select `Stellar-Deejah/HerLedger`
+5. Configure:
+   - Root: `herledger-app`
+   - Start command: `pnpm start`
+   - PORT: 3001
+6. Add environment variables (see below)
+7. Deploy
+
+### Step 3: Configure Database (Neon)
+
+1. Go to [Neon Console](https://console.neon.tech)
+2. Create new project
+3. Create branch for testnet
+4. Copy connection string
+5. Add to Railway environment
+
+### Environment Variables
+
+**Railway (.env):**
+```env
+DATABASE_URL="postgresql://..."
+STELLAR_NETWORK="testnet"
+NODE_ENV="staging"
+API_URL="https://api-staging.herledger.app"
+JWT_SECRET="<generated-secret>"
+```
+
+---
+
+## Mainnet Deployment
+
+Deploy to Vercel, Railway, and Stellar Mainnet (Phase 13).
+
+### Prerequisites
+
+- Testnet deployment working and tested
+- Security audit complete
+- Smart contracts audited
+- Mainnet Stellar account with funding
+
+### Smart Contract Deployment
+
+```bash
+# Deploy to Stellar Mainnet
+pnpm deploy:mainnet
+
+# Verify deployment
+soroban contract info --network mainnet
+```
+
+### Environment Update
+
+```env
+STELLAR_NETWORK="mainnet"
+# Update all RPC endpoints to mainnet
+```
+
+---
+
+## CI/CD Pipeline
+
+Automated deployment via GitHub Actions.
+
+### Workflow
+
+```
+Push to main
+    ↓
+Run tests & lint
+    ↓
+Build artifacts
+    ↓
+Deploy to staging
+    ↓
+Run smoke tests
+    ↓
+If successful, deploy to production
+```
+
+---
+
+## Detailed Guides
+
+- 📖 **[Local Deployment](/deployment/local)** — Run locally with Docker
+- 📖 **[Testnet Deployment](/deployment/testnet)** — Deploy to staging
+- 📖 **[Mainnet Deployment](/deployment/mainnet)** — Production deployment
+
+---
+
+## Deployment Checklist
+
+- ✅ All tests passing
+- ✅ No console errors
+- ✅ Environment variables set
+- ✅ Database migrations run
+- ✅ Smart contracts deployed
+- ✅ SSL certificates valid
+- ✅ Health check endpoint working
+
+---
+
+## Monitoring
+
+Monitor deployments:
+- Vercel: [Vercel Analytics](https://vercel.com/docs/analytics)
+- Railway: [Railway Logs](https://docs.railway.app/deploy/logs)
+- Stellar: [Stellar Dashboard](https://dashboard.stellar.org)
+
+---
+
+## Troubleshooting
+
+### Deployment fails
+
+Check logs:
+```bash
+# Vercel
+vercel logs
+
+# Railway
+railway logs
+```
+
+### Database connection error
+
+Verify environment variable:
+```bash
+# Check DATABASE_URL is set
+echo $DATABASE_URL
+
+# Test connection
+psql $DATABASE_URL -c "SELECT 1"
+```
+
+### Smart contract call fails
+
+Check:
+- Network is correct (testnet vs mainnet)
+- Contract is deployed
+- Private key has sufficient balance
+
+---
+
+## Next Steps
+
+- 📖 **[Deployment Platforms](/resources/deployment-platforms)** — Vercel, Railway, Neon details
+- 🚀 **[Local Deployment](/deployment/local)** — Run locally with Docker
+- 📊 **[Monitoring](/resources/monitoring)** — Health checks and alerts
+
+---
+
+**Deployment is automated and straightforward with Vercel, Railway, and Neon.**

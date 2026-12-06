@@ -1,0 +1,464 @@
+---
+title: Event Lifecycle
+description: The lifecycle of financial events in HerLedger
+---
+
+# Event Lifecycle
+
+Events move through states from creation to permanent record. Understanding this lifecycle helps you work effectively with the system.
+
+## Event States
+
+Every event in HerLedger follows this lifecycle:
+
+```
+┌─────────┐
+│ Pending │  Business recorded the event
+└────┬────┘
+     │
+     ├─→ ✅ Verified (confirmed by others or time passed)
+     │
+     ├─→ ⚠️ Disputed (someone challenged it)
+     │
+     └─→ ❌ Revoked (error, fraud, or deletion request)
+```
+
+---
+
+## State 1: Pending
+
+### What Happens
+
+Event has been recorded by the business but not yet verified.
+
+### Example
+
+**Amara records:** "I sold $500 to Mohammed"
+
+```json
+{
+  "type": "Sale",
+  "businessId": "amara_01",
+  "amount": "$500",
+  "counterparty": "mohammed_02",
+  "date": "2024-01-15",
+  "status": "Pending",
+  "createdAt": "2024-01-15T14:30:00Z"
+}
+```
+
+### Characteristics
+
+- ⏳ **Waiting for confirmation** — Needs third-party attestation
+- 🕐 **Verification window** — Typically 7-30 days
+- 💭 **Requires decision** — Counterparty must act
+- ✏️ **Can be edited** — Before verification is finalized
+- ❌ **Limited weight** — Low trust level in reputation scoring
+
+### Who Can Act
+
+- **Business** — Can edit or cancel
+- **Counterparty** — Can verify or dispute
+- **Arbitrator** — Can intervene if requested
+
+### Next Steps
+
+**Customer (Mohammed) receives notification:**
+
+> "Amara recorded a sale of $500 to you on Jan 15. Can you verify this?"
+
+Mohammed has three options:
+1. ✅ **Verify** → Event moves to Verified
+2. ⚠️ **Dispute** → Event moves to Disputed
+3. ⏳ **Ignore** → After verification window, auto-verified if no dispute
+
+---
+
+## State 2: Verified
+
+### What Happens
+
+Event has been confirmed by third party or verification window has expired without dispute.
+
+### Example: Verified Event
+
+**Mohammed clicks "Verify":**
+
+```json
+{
+  "type": "Sale",
+  "businessId": "amara_01",
+  "amount": "$500",
+  "counterparty": "mohammed_02",
+  "date": "2024-01-15",
+  "status": "Verified",
+  "verifiedBy": "mohammed_02",
+  "verifiedAt": "2024-01-16T10:30:00Z",
+  "credentialId": "cred_xyz123"
+}
+```
+
+### Two Ways to Verify
+
+**Option A: Active Verification**
+- Counterparty explicitly confirms the event
+- They sign a credential
+- Immediate verification
+- **Weight:** High confidence (95%+)
+
+**Option B: Passive Verification**
+- Verification window expires (7-30 days)
+- No dispute raised
+- Automatically verified
+- **Weight:** Medium confidence (70-80%)
+
+### Characteristics
+
+- ✅ **Confirmed** — Part of permanent record
+- 🔐 **Immutable** — Can't be unverified
+- 🏆 **High trust** — Counts significantly in reputation
+- 📜 **Credential issued** — Signed proof exists
+- 🔗 **On-chain recorded** — In blockchain smart contract
+
+### Weight in Reputation
+
+**Actively verified event:**
+- Counts as 100% in reputation calculation
+- Example: "10 sales with 10 customer verifications" = Strong reputation
+
+**Passively verified event:**
+- Counts as 70% in reputation calculation
+- Example: "10 sales with 2 verifications and 8 auto-verifications" = Moderate reputation
+
+### Can This Change?
+
+**No.** Once Verified, an event cannot:
+- ❌ Go back to Pending
+- ❌ Be unverified
+- ❌ Be deleted
+
+**But** it can:
+- ✅ Be Disputed (enters Disputed state)
+- ✅ Be Revoked (marked as error/fraud)
+
+---
+
+## State 3: Disputed
+
+### What Happens
+
+Someone challenged the accuracy or validity of the event.
+
+### Example: Dispute
+
+**Mohammed clicks "Dispute"** because Amara recorded $500 but it was actually $300:
+
+```json
+{
+  "type": "Sale",
+  "businessId": "amara_01",
+  "amount": "$500",
+  "counterparty": "mohammed_02",
+  "date": "2024-01-15",
+  "status": "Disputed",
+  "disputedBy": "mohammed_02",
+  "disputedAt": "2024-01-17T09:15:00Z",
+  "disputeReason": "Amount is incorrect. Actual amount was $300",
+  "disputableUntil": "2024-01-24T09:15:00Z"
+}
+```
+
+### Dispute Process
+
+**Timeline:**
+1. **Day 1:** Dispute raised by counterparty
+2. **Day 2-7:** Investigation period
+   - Both parties can submit evidence
+   - Third-party arbitrator reviews
+   - Additional attestations may be submitted
+3. **Day 7:** Resolution deadline
+   - Arbitrator makes decision
+   - Event is either corrected or restored
+
+### Evidence Submission
+
+**Amara can submit:**
+- Screenshots of transaction records
+- Previous conversation with Mohammed
+- Third-party attestations from other witnesses
+- Payment proof
+
+**Mohammed can submit:**
+- Invoice showing correct amount
+- Payment records
+- Messages showing corrected amount
+- Other witness attestations
+
+### Resolution Options
+
+**Option 1: Parties Agree**
+- Both agree on correction
+- Instant resolution
+- Event status updated to Verified (corrected)
+
+**Option 2: Arbitrator Decides**
+- Arbitrator reviews evidence
+- Makes binding decision
+- Event updated accordingly
+
+**Option 3: Mutual Withdrawal**
+- Both parties agree dispute was invalid
+- Event returns to Verified
+- No permanent record of dispute
+
+### Outcomes
+
+**Outcome A: Correction**
+```json
+{
+  "status": "Verified",
+  "originalAmount": "$500",
+  "correctedAmount": "$300",
+  "resolvedAt": "2024-01-20T14:00:00Z",
+  "resolution": "Amount corrected per agreement",
+  "disputableUntil": "2024-01-27"  // Can dispute resolution
+}
+```
+
+**Outcome B: Upheld**
+```json
+{
+  "status": "Verified",
+  "amount": "$500",
+  "resolvedAt": "2024-01-20T14:00:00Z",
+  "resolution": "Arbitrator confirmed original amount",
+  "disputeOverruled": true
+}
+```
+
+### Reputation Impact During Dispute
+
+**While Disputed:**
+- Event doesn't count toward reputation (temporary hold)
+- Doesn't harm or help score
+- Waiting for resolution
+
+**After Resolution:**
+- If Upheld: Normal reputation weight
+- If Corrected: Reputation recalculated with new amount
+- If Revoked: Event removed (see Revoked state)
+
+---
+
+## State 4: Revoked
+
+### What Happens
+
+Event is marked as erroneous, fraudulent, or removed.
+
+### When This Happens
+
+1. **Mutual agreement** — Both parties agree event was an error
+2. **Fraud discovered** — Event was fraudulently created
+3. **Business deletion** — Business requested to delete historical record
+4. **Legal/regulatory order** — Court order or regulator mandate
+5. **Platform violation** — Violates HerLedger terms
+
+### Example: Revocation
+
+```json
+{
+  "type": "Sale",
+  "businessId": "amara_01",
+  "amount": "$500",
+  "counterparty": "mohammed_02",
+  "date": "2024-01-15",
+  "status": "Revoked",
+  "revokedAt": "2024-01-25T11:00:00Z",
+  "revocationReason": "Mutual agreement - this sale never happened",
+  "revokedBy": "system_arbitrator",
+  "originalStatus": "Verified"
+}
+```
+
+### Key Characteristic: Immutability
+
+**Important:** Revoked events are NEVER deleted.
+
+Instead:
+- Event is marked as "Revoked"
+- Original data remains visible
+- Revocation reason is recorded
+- Complete audit trail preserved
+- Blockchain entry marked with revocation
+
+**Why?** For regulatory compliance, audit trails, and fraud prevention.
+
+### Reputation Impact
+
+**Before Revocation:**
+- Event counted toward reputation
+- Contributed to score and profile
+
+**After Revocation:**
+- Event removed from active calculation
+- Doesn't count as negative
+- Full history is auditable
+- Arbitrators can see what was revoked and why
+
+---
+
+## Dispute Resolution Workflow
+
+```
+Event Recorded (Pending)
+        ↓
+Counterparty Verifies (Verified)
+        ↓
+Challenge Raised (Disputed)
+        ↓
+   ┌────────────────┐
+   │ Investigation  │
+   │ (7 days)       │
+   └────────────────┘
+        ↓
+   ┌────────────────────────────────────┐
+   │ Resolution Options:                │
+   │ 1. Parties agree on correction    │
+   │ 2. Arbitrator decides             │
+   │ 3. Both withdraw dispute           │
+   └────────────────────────────────────┘
+        ↓
+   ┌────────────────┐
+   │ Outcome:       │
+   │ ✅ Upheld      │
+   │ ✏️ Corrected   │
+   │ ❌ Revoked     │
+   └────────────────┘
+        ↓
+Final Status (Verified, Revoked, etc.)
+```
+
+---
+
+## Real-World Example
+
+### Timeline: Amara's $500 Sale
+
+**Jan 15, 2:30 PM**
+- Amara records: "Sold $500 to Mohammed"
+- Status: **Pending**
+- Action needed: Mohammed must verify
+
+**Jan 16, 10 AM**
+- Mohammed gets notification
+- Reviews transaction details
+- Clicks "Verify"
+- Status: **Verified**
+- Credential issued and signed
+
+**Jan 17, 9 AM**
+- Mohammed realizes: "Wait, that was $300, not $500"
+- Clicks "Dispute"
+- Status: **Disputed**
+- Investigation window opens
+
+**Jan 17-24 (7 days)**
+- Amara reviews dispute
+- Sees Mohammed's concern
+- Both agree: Original amount was $300
+- Mutual correction requested
+- Arbitrator approves
+
+**Jan 24, 2 PM**
+- Correction applied
+- Amount changed to $300
+- Status: **Verified** (corrected)
+- New credential issued
+- Reputation recalculated with $300 amount
+
+---
+
+## Key Principles
+
+### 1. Immutability with Transparency
+
+Events can't be deleted, but they can be corrected or revoked. Full history is always visible.
+
+### 2. Verification Over Time
+
+Earlier verification = higher weight. Auto-verified = lower weight.
+
+### 3. Dispute Resolution
+
+Structured process ensures fair outcomes. Both parties can present evidence.
+
+### 4. Auditability
+
+Every state change is recorded with:
+- When it happened
+- Who made the change
+- Why (reason)
+- Original state
+- Final state
+
+### 5. Finality After Resolution
+
+Once a dispute is resolved, the decision is final (unless appealed through arbitration).
+
+---
+
+## State Transition Rules
+
+| From | To | Allowed? | Requires |
+|------|----|---------:|----------|
+| Pending | Verified | ✅ | Counterparty verification or time expiry |
+| Pending | Disputed | ✅ | Counterparty dispute |
+| Verified | Disputed | ✅ | Counterparty or arbitrator |
+| Disputed | Verified | ✅ | Resolution decision |
+| Disputed | Revoked | ✅ | Resolution decision |
+| Verified | Revoked | ✅ | Arbitrator or mutual agreement |
+| Revoked | Verified | ❌ | Cannot restore revoked events |
+| Any | Pending | ❌ | No going backward |
+
+---
+
+## Reputation Calculation
+
+### How Events Contribute
+
+```
+Total Reputation = Σ(Event Weight × Event Amount)
+
+Event Weight:
+- Actively Verified: 1.0
+- Passively Verified: 0.7
+- Disputed (pending): 0.0
+- Revoked: 0.0 (removed)
+```
+
+### Example Calculation
+
+**Amara's Profile:**
+
+| Event | Amount | Status | Weight | Contribution |
+|-------|--------|--------|--------|---------------|
+| Sale 1 | $500 | Actively Verified | 1.0 | $500 |
+| Sale 2 | $300 | Passively Verified | 0.7 | $210 |
+| Sale 3 | $400 | Disputed (pending) | 0.0 | $0 |
+| Payment 1 | -$200 | Actively Verified | 1.0 | $200 |
+
+**Total Active Reputation:** $910
+
+---
+
+## Next Steps
+
+- 📖 **[Verifiable Credentials](/concepts/credentials)** — How verification works
+- 🔧 **[API Reference](/api/)** — How to manage events programmatically
+- ⚖️ **[Architecture: Security](/architecture/security)** — How we prevent fraud
+- 🚀 **[5-Minute Quickstart](/getting-started/quickstart)** — Record your first event
+
+---
+
+**Events are the building blocks of reputation. Their lifecycle is built for trust.**

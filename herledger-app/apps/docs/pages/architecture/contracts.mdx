@@ -1,0 +1,341 @@
+---
+title: Smart Contracts
+description: Soroban smart contract architecture (25 functions documented)
+---
+
+# Smart Contracts
+
+HerLedger uses three main Soroban smart contracts to record events, credentials, and disputes on the Stellar blockchain.
+
+## Contract Overview
+
+| Contract | Purpose | Functions |
+|----------|---------|-----------|
+| **BusinessRegistry** | Business registration and metadata | 5 functions |
+| **EventRegistry** | Event recording and state management | 8 functions |
+| **AttestationRegistry** | Credential issuance and verification | 7 functions |
+| **DisputeRegistry** | Dispute management and resolution | 5 functions |
+
+**Total:** 25 contract functions
+
+---
+
+## 1. BusinessRegistry Contract
+
+Manages business registration and on-chain business data.
+
+### Functions
+
+**register_business()**
+- Register a new business on-chain
+- Link off-chain business ID to on-chain address
+- Publish business metadata (name, region, industry)
+
+**get_business()**
+- Retrieve business information
+- Returns: address, name, registration date
+
+**update_metadata()**
+- Update business information
+- Requires business owner signature
+- Changes are timestamped
+
+**get_business_reputation()**
+- Calculate on-chain reputation score
+- Aggregate verified events
+- Return reputation metrics
+
+**revoke_business()**
+- Deactivate a business
+- Used for fraud or violations
+- Preserves complete history
+
+---
+
+## 2. EventRegistry Contract
+
+Records transactions immutably on-chain.
+
+### Functions
+
+**create_event()**
+- Record a new transaction event
+- Accept: event hash, amount, type, timestamp
+- Return: event ID
+
+**verify_event()**
+- Mark event as verified
+- Requires counterparty signature
+- Create credential link
+
+**dispute_event()**
+- Challenge event accuracy
+- Begin resolution process
+- Freeze reputation calculation
+
+**resolve_dispute()**
+- Finalize dispute decision
+- Update or revoke event
+- Record resolution details
+
+**get_event()**
+- Retrieve event data
+- Verify event exists on-chain
+- Return: status, verifiers, timestamps
+
+**get_business_events()**
+- Query all events for a business
+- Paginated results
+- Return: event list with statuses
+
+**get_event_history()**
+- Complete state change history
+- Track created → verified → disputed → resolved
+- Return: audit trail
+
+**batch_create_events()**
+- Record multiple events efficiently
+- Reduce transaction costs
+- Atomic operation (all or none)
+
+---
+
+## 3. AttestationRegistry Contract
+
+Manages verifiable credentials on-chain.
+
+### Functions
+
+**issue_credential()**
+- Create a verifiable credential
+- Link to business and event
+- Record issuer signature
+
+**verify_credential()**
+- Validate credential signature
+- Check issuer hasn't revoked
+- Return: validity status
+
+**get_credential()**
+- Retrieve credential data
+- Return: issuer, subject, claim, signature
+
+**get_business_credentials()**
+- Query all credentials for a business
+- Return: credential list
+
+**revoke_credential()**
+- Revoke a previously issued credential
+- Record revocation reason
+- Preserve credential history
+
+**batch_issue_credentials()**
+- Issue multiple credentials efficiently
+- Use case: Attesters verifying many events
+- Reduce transaction costs
+
+**get_attestation_score()**
+- Calculate attester reputation
+- Based on credential accuracy
+- Return: score 0-100
+
+---
+
+## 4. DisputeRegistry Contract
+
+Manages transaction disputes and resolution.
+
+### Functions
+
+**create_dispute()**
+- Start a dispute on a verified event
+- Record dispute reason
+- Set resolution deadline
+
+**submit_evidence()**
+- Add supporting evidence to dispute
+- Both parties can submit
+- Record timestamp
+
+**resolve_dispute()**
+- Arbitrator makes final decision
+- Outcome: uphold, correct, or revoke
+- Update original event status
+
+**get_dispute()**
+- Retrieve dispute details
+- Return: parties, evidence, decision
+
+**get_dispute_history()**
+- Query all disputes for a business
+- Return: dispute list with statuses
+
+---
+
+## Technical Details
+
+### Language & Framework
+
+- **Language:** Rust 2021
+- **SDK:** soroban-sdk 25.1.1
+- **Target:** wasm32-unknown-unknown
+- **Format:** WASM smart contracts
+
+### Key Design Patterns
+
+**1. State Management**
+- Events have immutable state
+- State transitions are recorded
+- History is preserved
+
+**2. Cryptographic Verification**
+- Ed25519 signatures for credentials
+- Public key recovery from signature
+- Revocation checking
+
+**3. Batch Operations**
+- Multiple events/credentials in one transaction
+- Reduced cost and latency
+- Atomic (all or none)
+
+**4. Access Control**
+- Only business owner can register
+- Only counterparty can verify
+- Only arbitrator can resolve disputes
+
+### Gas Optimization
+
+- Event hashing reduces storage
+- Pagination for large queries
+- Batch operations combine changes
+
+---
+
+## Data Structures
+
+### Event Record
+
+```rust
+pub struct Event {
+    pub id: Bytes,
+    pub business_id: Address,
+    pub event_type: EventType,  // Sale, Payment, Receivable
+    pub amount: i128,
+    pub counterparty: Address,
+    pub timestamp: u64,
+    pub status: EventStatus,  // Pending, Verified, Disputed, Revoked
+    pub verifier: Option<Address>,
+    pub verified_at: Option<u64>,
+}
+```
+
+### Credential Record
+
+```rust
+pub struct Credential {
+    pub id: Bytes,
+    pub issuer: Address,
+    pub subject: Address,
+    pub event_id: Bytes,
+    pub claim: Bytes,  // JSON claim data
+    pub signature: Bytes,
+    pub issued_at: u64,
+    pub expires_at: u64,
+    pub revoked: bool,
+}
+```
+
+### Dispute Record
+
+```rust
+pub struct Dispute {
+    pub id: Bytes,
+    pub event_id: Bytes,
+    pub challenger: Address,
+    pub reason: Bytes,
+    pub created_at: u64,
+    pub deadline: u64,
+    pub status: DisputeStatus,  // Open, Resolved, Withdrawn
+    pub decision: Option<DisputeDecision>,  // Uphold, Correct, Revoke
+}
+```
+
+---
+
+## Deployment
+
+### Testnet Deployment
+
+Contracts are deployed to Stellar Testnet for testing and development:
+- **Network ID:** Test SDF Network ; September 2015
+- **Status:** Active and tested
+
+### Mainnet Deployment
+
+For production use:
+- Contracts will be deployed to Stellar Mainnet
+- Requires security audit
+- Phase 13 milestone
+
+---
+
+## Security Considerations
+
+### Threat Model
+
+**Attack 1: Double Signing**
+- Mitigation: Nonce tracking in events
+- Each event gets unique ID
+
+**Attack 2: Credential Forgery**
+- Mitigation: Ed25519 signature verification
+- Issuer's public key is authoritative
+
+**Attack 3: Replay Attacks**
+- Mitigation: Timestamp validation
+- Event hash includes timestamp
+
+**Attack 4: Unauthorized Access**
+- Mitigation: Address-based access control
+- Only specific addresses can call functions
+
+---
+
+## Integration Guide
+
+### For Backend Developers
+
+```typescript
+// Example: Call contract function
+import { Contract } from '@stellar/js-stellar-sdk';
+
+const event = await contract.call(
+  'create_event',
+  {
+    businessId: 'business_123',
+    eventType: 'Sale',
+    amount: 50000,  // $500 in cents
+    counterparty: 'counterparty_456',
+  }
+);
+```
+
+### For Testing
+
+- Use Stellar.js test utilities
+- Deploy contracts to testnet
+- Simulate transactions locally
+- Write tests in Rust
+
+---
+
+## Next Steps
+
+- 📖 **[Architecture Overview](/architecture/)** — Full system design
+- 📖 **[Database](/architecture/database)** — Off-chain data storage
+- 🔧 **[API Reference](/api/)** — How to interact via REST API
+- 🚀 **[Deployment](/deployment/)** — How to deploy contracts
+
+---
+
+**Smart contracts provide the immutable backbone for HerLedger's trust model.**

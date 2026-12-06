@@ -1,0 +1,94 @@
+---
+title: Attestations API
+description: Verifiable credential endpoints
+---
+
+# Attestations API
+
+Issue and manage verifiable credentials.
+
+## Endpoints
+
+### Issue Credential
+
+`POST /attestations`
+
+Issue a verifiable credential for an event.
+
+**Request:**
+```json
+{
+  "eventId": "evt_123456",
+  "claim": {
+    "confirmation": "I confirm this sale"
+  }
+}
+```
+
+**Response:**
+```json
+{
+  "id": "cred_xyz123",
+  "eventId": "evt_123456",
+  "credentialId": "did:stellar:...",
+  "issuedAt": "2024-01-16T10:30:00Z",
+  "expiresAt": "2026-01-16T10:30:00Z",
+  "signature": "0x..."
+}
+```
+
+---
+
+### Get Credential
+
+`GET /attestations/{credentialId}`
+
+Retrieve credential details.
+
+**Response:**
+```json
+{
+  "id": "cred_xyz123",
+  "issuer": "did:stellar:GXXXXX",
+  "subject": "did:stellar:GYYYY",
+  "claim": {...},
+  "signature": "0x...",
+  "status": "active",
+  "issuedAt": "2024-01-16T10:30:00Z"
+}
+```
+
+---
+
+### List Credentials
+
+`GET /attestations`
+
+List credentials for business.
+
+**Query Parameters:**
+- `status` (active, revoked, expired)
+- `limit` (default: 50)
+- `offset` (default: 0)
+
+---
+
+### Revoke Credential
+
+`POST /attestations/{credentialId}/revoke`
+
+Revoke a previously issued credential.
+
+**Request:**
+```json
+{
+  "reason": "Credential was issued in error"
+}
+```
+
+---
+
+## Related
+
+- 📖 [API Reference](/api/)
+- 📖 [Verifiable Credentials](/concepts/credentials/)

@@ -1,0 +1,380 @@
+---
+title: Architecture Overview
+description: HerLedger system architecture and design
+---
+
+# Architecture Overview
+
+HerLedger is built as a modern distributed system combining frontend, backend, database, and smart contracts.
+
+## System Diagram
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                     WEB TIER (Vercel)                   │
+├─────────────────────────────────────────────────────────┤
+│  Next.js 16 • React 19 • TypeScript • Tailwind CSS      │
+│  - Dashboard (business profile)                          │
+│  - Transaction management                               │
+│  - Attestation requests                                  │
+│  - Dispute resolution UI                                │
+└─────────────────────┬──────────────────────────────────┘
+                      │
+         ┌────────────┴────────────┐
+         │   REST API (Fastify)    │
+         │                         │
+┌────────┴─────────────────────────┴────────┐
+│       API TIER (Railway)                  │
+├────────────────────────────────────────────┤
+│ Fastify 5 • Node.js • TypeScript          │
+│ - Business management                     │
+│ - Event recording                         │
+│ - Attestation verification                │
+│ - Dispute management                      │
+│ - Authentication & Authorization          │
+└────────────────────┬─────────────────────┘
+                     │
+         ┌───────────┴───────────┐
+         │   Prisma ORM          │
+         │                       │
+┌────────┴───────────────────────┴────────┐
+│       DATA TIER (Neon)                  │
+├────────────────────────────────────────┤
+│ PostgreSQL 16 • Advanced Queries        │
+│ - Businesses                           │
+│ - Events (Sales, Payments, Receivables)│
+│ - Attestations (Credentials)           │
+│ - Disputes & Resolutions               │
+│ - User sessions & permissions          │
+└────────────────┬───────────────────────┘
+                 │
+         ┌───────┴────────┐
+         │  Stellar RPC   │
+         │                │
+┌────────┴────────────────┴──────────┐
+│    BLOCKCHAIN TIER (Stellar)       │
+├───────────────────────────────────┤
+│ Soroban Smart Contracts           │
+│ - BusinessRegistry                │
+│ - EventRegistry                   │
+│ - AttestationRegistry             │
+│ - DisputeRegistry                 │
+└───────────────────────────────────┘
+```
+
+## Component Overview
+
+### Web Tier (Frontend)
+
+**Technology:** Next.js 16, React 19, TypeScript, Tailwind CSS  
+**Deployment:** Vercel  
+**URL:** https://www.herledger.app (production)
+
+**Features:**
+- Server-side rendering (SSR) for performance
+- Real-time UI updates
+- Responsive mobile design
+- Authentication flows
+- Dashboard and analytics
+
+**Key Pages:**
+- `/dashboard` — Business profile and overview
+- `/transactions` — Record and manage events
+- `/attestations` — Request and manage credentials
+- `/disputes` — Resolve transaction disputes
+- `/settings` — Account management
+
+### API Tier (Backend)
+
+**Technology:** Fastify 5, Node.js, TypeScript  
+**Deployment:** Railway  
+**Base URL:** https://api.herledger.app/api
+
+**Features:**
+- RESTful API endpoints
+- Request validation and security
+- Authentication with JWT
+- Role-based access control (RBAC)
+- Event-driven architecture
+- Webhook support
+
+**Main Modules:**
+- `auth/` — User authentication and sessions
+- `business/` — Business registration and management
+- `events/` — Transaction recording and querying
+- `attestations/` — Credential management
+- `disputes/` — Dispute workflows
+
+### Data Tier (Database)
+
+**Technology:** PostgreSQL 16, Prisma ORM  
+**Deployment:** Neon  
+**Connection:** Pooled via Prisma
+
+**Key Tables:**
+- `users` — User accounts
+- `businesses` — Business profiles
+- `events` — Recorded transactions
+- `attestations` — Signed credentials
+- `disputes` — Dispute records
+- `permissions` — Role-based access
+
+**Features:**
+- Full-text search on business names
+- Complex queries for reputation calculation
+- Transaction support for data integrity
+- Automatic backups (via Neon)
+
+### Blockchain Tier (Smart Contracts)
+
+**Technology:** Stellar Soroban, Rust, WASM  
+**Network:** Stellar Testnet (dev), Mainnet (production)
+
+**Smart Contracts:**
+
+1. **BusinessRegistry**
+   - Register business on-chain
+   - Publish business metadata
+   - Link to off-chain business ID
+
+2. **EventRegistry**
+   - Record event hash on-chain
+   - Create immutable event proof
+   - Timestamp each event
+
+3. **AttestationRegistry**
+   - Issue verifiable credentials
+   - Store credential hashes
+   - Link to business and event
+
+4. **DisputeRegistry**
+   - Record disputes on-chain
+   - Manage resolution status
+   - Create audit trail
+
+---
+
+## Data Flow: Recording a Sale
+
+### End-to-End Flow
+
+```
+1. FRONTEND
+   User enters: Sold $500 to Mohammed
+   Clicks: "Record Sale"
+        ↓
+2. API REQUEST
+   POST /api/events
+   {
+     "type": "Sale",
+     "amount": "$500",
+     "counterparty": "mohammed@",
+     "date": "2024-01-15"
+   }
+        ↓
+3. API VALIDATION
+   - Check user is authenticated
+   - Validate amount > 0
+   - Verify counterparty exists
+   - Check permissions
+        ↓
+4. DATABASE STORE
+   INSERT INTO events(...)
+   - Save event to PostgreSQL
+   - Calculate reputation impact
+   - Create notification
+        ↓
+5. BLOCKCHAIN RECORD
+   - Calculate event hash
+   - Submit to Soroban contract
+   - Wait for confirmation
+        ↓
+6. RESPONSE
+   Return event ID and status
+   Frontend shows success
+        ↓
+7. NOTIFICATION
+   Mohammed gets notification:
+   "Amara recorded a sale of $500"
+```
+
+---
+
+## Data Flow: Verifying a Transaction
+
+### Complete Verification Flow
+
+```
+1. NOTIFICATION
+   Mohammed sees: "Verify sale of $500"
+   Clicks: "Verify"
+        ↓
+2. API REQUEST
+   POST /api/events/{eventId}/verify
+   {
+     "signature": "0x..."
+   }
+        ↓
+3. SIGNATURE VALIDATION
+   - Verify signature authenticity
+   - Check signer is counterparty
+   - Ensure no replay attack
+        ↓
+4. CREDENTIAL GENERATION
+   - Create attestation object
+   - Sign with witness private key
+   - Create W3C VC format
+        ↓
+5. BLOCKCHAIN RECORD
+   - Submit credential to Soroban
+   - Record on-chain
+   - Store credential hash
+        ↓
+6. DATABASE UPDATE
+   - Mark event as "Verified"
+   - Store credential reference
+   - Update reputation score
+   - Create audit entry
+        ↓
+7. NOTIFICATIONS
+   - Amara notified: "Sale verified!"
+   - Reputation updated
+   - Other systems notified via webhook
+```
+
+---
+
+## Trust Model
+
+### Authentication & Authorization
+
+**User Authentication:**
+- Email + password registration
+- JWT token issuance
+- Refresh token rotation
+- Session management
+
+**Authorization:**
+- Role-based access control (RBAC)
+- Three roles: Business Owner, Attestor, Admin
+- Permissions tied to roles
+- Businesses can't edit others' data
+
+**Cryptographic Security:**
+- Private key management for signatures
+- Verifiable credentials with Ed25519
+- On-chain signature verification
+- Revocation mechanism
+
+### On-Chain Trust
+
+**Smart Contract Security:**
+- Event hashes cannot be forged
+- Credentials are cryptographically signed
+- Blockchain provides immutability
+- Multiple witnesses increase confidence
+
+**Off-Chain Trust:**
+- Database timestamps trusted
+- API enforces permissions
+- Authentication validates identity
+- Audit logs track all changes
+
+---
+
+## Scalability
+
+### Database Optimization
+
+- Indexed queries for reputation calculation
+- Connection pooling via Prisma
+- Pagination for large result sets
+- Caching layer for frequent queries
+
+### API Performance
+
+- Fastify for speed (sub-100ms endpoints)
+- Request throttling
+- Async processing for heavy operations
+- Webhook queue for notifications
+
+### Blockchain Scalability
+
+- Batch event submission
+- Off-chain storage with on-chain proofs
+- Event hashing for compact storage
+- Testnet for development
+
+---
+
+## Deployment Architecture
+
+### Environment Separation
+
+| Component | Dev | Staging | Production |
+|-----------|-----|---------|------------|
+| Frontend | Vercel Preview | Vercel Staging | Vercel Production |
+| Backend | Railway Dev | Railway Staging | Railway Production |
+| Database | PostgreSQL Local | Neon Branch | Neon Production |
+| Blockchain | Stellar Testnet | Stellar Testnet | Stellar Mainnet |
+
+### CI/CD Pipeline
+
+```
+Push to GitHub
+    ↓
+GitHub Actions runs:
+  - Lint (ESLint, TypeScript)
+  - Test (Jest, E2E)
+  - Build (Next.js, Fastify)
+  - Type check (TypeScript)
+    ↓
+If all pass:
+  - Deploy frontend to Vercel
+  - Deploy backend to Railway
+  - Run database migrations
+    ↓
+Post-deploy:
+  - Smoke tests
+  - Health checks
+  - Notification
+```
+
+---
+
+## Component Details
+
+For detailed information on each component, see:
+
+- **[Smart Contracts](/architecture/contracts)** — 25 contract functions
+- **[Database](/architecture/database)** — Schema and queries
+- **[API Design](/architecture/api)** — RESTful endpoint patterns
+- **[Security](/architecture/security)** — Threat model and mitigations
+
+---
+
+## Technology Choices
+
+### Why These Technologies?
+
+| Component | Tech | Reason |
+|-----------|------|--------|
+| Frontend | Next.js 16 | SSR, TypeScript, Vercel integration |
+| Backend | Fastify 5 | Speed, low memory, strong typing |
+| Database | PostgreSQL 16 | ACID compliance, complex queries, Neon serverless |
+| Contracts | Soroban | Stellar native, Rust safety, WASM portability |
+| Auth | JWT | Stateless, scalable, standard |
+
+---
+
+## Next Steps
+
+- 🏗️ **[Smart Contracts](/architecture/contracts)** — 25 contract functions detailed
+- 📊 **[Database](/architecture/database)** — Schema design and queries
+- 🔐 **[Security](/architecture/security)** — Threat model and mitigations
+- 🚀 **[Deployment](/deployment/)** — How to deploy locally and to production
+- 📖 **[API Reference](/api/)** — Complete endpoint documentation
+
+---
+
+**HerLedger is built for trust, speed, and scale.**

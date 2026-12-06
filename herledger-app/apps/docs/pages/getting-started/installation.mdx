@@ -1,0 +1,475 @@
+---
+title: Installation & Setup
+description: Detailed setup instructions for local development
+---
+
+# Installation & Setup
+
+Detailed instructions for setting up HerLedger for local development.
+
+## Prerequisites
+
+Ensure you have the following installed:
+
+### Required
+
+| Tool | Version | Download |
+|------|---------|----------|
+| Node.js | 24.x, 22.12+, or 20.19+ | [nodejs.org](https://nodejs.org/) |
+| pnpm | 9.15.9+ | `npm install -g pnpm` |
+| Git | Latest | [git-scm.com](https://git-scm.com/) |
+| PostgreSQL | 16+ | See options below |
+
+### Optional
+
+- Docker (for PostgreSQL container)
+- VS Code or preferred code editor
+
+## Verify Prerequisites
+
+```bash
+node --version    # v24.0.0 or higher
+pnpm --version    # 9.15.9 or higher
+git --version     # 2.40.0 or higher
+psql --version    # PostgreSQL 16+
+```
+
+---
+
+## 1. Set Up PostgreSQL Database
+
+Choose **Option A** (native PostgreSQL) or **Option B** (Docker).
+
+### Option A: Native PostgreSQL
+
+#### macOS (Homebrew)
+
+```bash
+# Install PostgreSQL
+brew install postgresql@16
+
+# Start PostgreSQL service
+brew services start postgresql@16
+
+# Verify installation
+psql --version  # Should show PostgreSQL 16.x
+
+# Create database and user (optional, done automatically in .env setup)
+createdb herledger
+```
+
+#### Linux (Debian/Ubuntu)
+
+```bash
+# Update package manager
+sudo apt update
+
+# Install PostgreSQL
+sudo apt install postgresql postgresql-contrib
+
+# Start service
+sudo systemctl start postgresql
+sudo systemctl enable postgresql
+
+# Verify installation
+psql --version
+```
+
+#### Linux (RHEL/CentOS/Fedora)
+
+```bash
+# Install PostgreSQL
+sudo dnf install postgresql postgresql-server
+
+# Initialize database
+sudo postgresql-setup initdb
+
+# Start service
+sudo systemctl start postgresql
+sudo systemctl enable postgresql
+
+# Verify installation
+psql --version
+```
+
+#### Windows
+
+1. Download PostgreSQL installer from [postgresql.org/download/windows](https://www.postgresql.org/download/windows/)
+2. Run the installer
+3. During installation, remember the password you set for the `postgres` user
+4. Complete the installation (Stack Builder is optional)
+5. PostgreSQL is now running as a Windows service
+
+Verify:
+```powershell
+psql --version  # PowerShell or Command Prompt
+```
+
+---
+
+### Option B: Docker PostgreSQL
+
+If you have Docker installed, run PostgreSQL in a container:
+
+```bash
+# Start PostgreSQL container
+docker run -d \
+  --name herledger-postgres \
+  -p 5432:5432 \
+  -e POSTGRES_PASSWORD=password \
+  -e POSTGRES_DB=herledger \
+  postgres:16
+
+# Verify it's running
+docker ps | grep herledger-postgres
+```
+
+**To stop the container:**
+```bash
+docker stop herledger-postgres
+docker rm herledger-postgres
+```
+
+**To start it again:**
+```bash
+docker start herledger-postgres
+```
+
+---
+
+## 2. Clone Repository
+
+```bash
+# SSH (if you have SSH key set up)
+git clone git@github.com:Stellar-Deejah/HerLedger.git
+
+# HTTPS (alternative)
+git clone https://github.com/Stellar-Deejah/HerLedger.git
+
+# Navigate to project
+cd HerLedger/herledger-app
+```
+
+---
+
+## 3. Install Dependencies
+
+```bash
+# Install all dependencies
+pnpm install --frozen-lockfile
+
+# Generate Prisma client
+pnpm db:generate
+```
+
+> **Note:** `--frozen-lockfile` ensures all dependencies match exactly what was tested. Remove it only if you need to update dependencies.
+
+---
+
+## 4. Configure Environment Variables
+
+```bash
+# Copy example environment file
+cp .env.example .env.local
+
+# Open in editor and configure
+# (see section below)
+```
+
+### Environment Configuration
+
+Edit `.env.local` with your settings:
+
+```env
+# ==========================================
+# DATABASE
+# ==========================================
+
+# PostgreSQL connection string
+# Format: postgresql://user:password@host:port/database
+
+# If using native PostgreSQL (macOS/Linux):
+DATABASE_URL="postgresql://postgres:password@localhost:5432/herledger"
+
+# If using Docker PostgreSQL:
+DATABASE_URL="postgresql://postgres:password@localhost:5432/herledger"
+
+# If using native PostgreSQL (Windows):
+DATABASE_URL="postgresql://postgres:your_password_here@localhost:5432/herledger"
+
+# ==========================================
+# STELLAR NETWORK
+# ==========================================
+
+# Network to use: testnet, mainnet, or futurenet
+STELLAR_NETWORK="testnet"
+
+# Optional: Your Stellar account private key (starts with 'S')
+# STELLAR_PRIVATE_KEY="S..."
+
+# ==========================================
+# API CONFIGURATION
+# ==========================================
+
+# Server port (default: 3000)
+NEXT_PUBLIC_API_URL="http://localhost:3000/api"
+
+# ==========================================
+# OPTIONAL: AUTHENTICATION
+# ==========================================
+
+# JWT secret for token signing (generate a random string)
+# JWT_SECRET="your-secret-key-here"
+
+# Optional: Admin API key
+# ADMIN_API_KEY="admin-key-here"
+```
+
+### Generate Random Secrets
+
+For `JWT_SECRET` and similar:
+
+**macOS/Linux:**
+```bash
+openssl rand -base64 32
+```
+
+**Windows (PowerShell):**
+```powershell
+[Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+```
+
+---
+
+## 5. Verify Database Connection
+
+```bash
+# Validate environment variables
+pnpm env:validate
+
+# Expected output:
+# ✓ DATABASE_URL is valid
+# ✓ STELLAR_NETWORK is valid
+# ✓ Configuration OK
+```
+
+If errors appear, check:
+- PostgreSQL is running (`docker ps` or `brew services list`)
+- `DATABASE_URL` is correct
+- Database exists and is accessible
+
+---
+
+## 6. Initialize Database
+
+```bash
+# Run database migrations
+pnpm db:migrate
+
+# Seed database with example data (optional)
+pnpm db:seed
+```
+
+---
+
+## 7. Start Development Server
+
+```bash
+# Start Next.js dev server
+pnpm dev
+```
+
+Expected output:
+```
+▲ Next.js 16.0.0
+  Local:        http://localhost:3000
+  API:          http://localhost:3000/api
+  Lint:         http://localhost:3000/lint
+
+> Ready in 2.3s
+```
+
+---
+
+## 8. Verify Installation
+
+Open [http://localhost:3000](http://localhost:3000) in your browser.
+
+You should see:
+- ✅ HerLedger dashboard loading
+- ✅ Sign up / login form
+- ✅ No console errors
+
+**Check API health:**
+```bash
+curl http://localhost:3000/api/health
+```
+
+Expected response:
+```json
+{
+  "status": "ok",
+  "timestamp": "2025-01-15T10:30:00Z"
+}
+```
+
+---
+
+## Troubleshooting
+
+### "Cannot connect to PostgreSQL"
+
+**Symptom:** `Error: connect ECONNREFUSED 127.0.0.1:5432`
+
+**Solutions:**
+
+1. **Check PostgreSQL is running:**
+   ```bash
+   # macOS
+   brew services list | grep postgresql
+   
+   # Linux
+   sudo systemctl status postgresql
+   
+   # Docker
+   docker ps | grep postgres
+   ```
+
+2. **Start PostgreSQL:**
+   ```bash
+   # macOS
+   brew services start postgresql@16
+   
+   # Linux
+   sudo systemctl start postgresql
+   
+   # Docker
+   docker start herledger-postgres
+   ```
+
+3. **Check DATABASE_URL:**
+   - Verify credentials match your PostgreSQL setup
+   - Check host is correct (localhost or container name)
+   - Check port is 5432
+
+4. **Test connection:**
+   ```bash
+   psql "$DATABASE_URL"
+   # If successful, you'll see the psql prompt
+   ```
+
+---
+
+### "pnpm: command not found"
+
+**Solution:**
+```bash
+npm install -g pnpm
+pnpm --version
+```
+
+---
+
+### "Port 3000 already in use"
+
+**Solution:**
+```bash
+# Use a different port
+PORT=3001 pnpm dev
+
+# Then visit http://localhost:3001
+```
+
+**Or kill the existing process:**
+```bash
+# macOS/Linux
+lsof -ti:3000 | xargs kill -9
+
+# Windows (PowerShell)
+Stop-Process -Port 3000
+```
+
+---
+
+### "Module not found" or dependency errors
+
+**Solution:**
+```bash
+# Clear cache and reinstall
+rm -rf node_modules .pnpm-lock.yaml
+pnpm install --frozen-lockfile
+```
+
+---
+
+### Database migration errors
+
+**Symptom:** `Error: Prisma Migration Engine not found`
+
+**Solution:**
+```bash
+# Regenerate Prisma client
+pnpm db:generate
+
+# If still failing, reset database
+pnpm db:reset  # ⚠️ WARNING: This deletes all data
+pnpm db:migrate
+```
+
+---
+
+### "EACCES: permission denied" on macOS/Linux
+
+**Symptom:** Permission errors when running commands
+
+**Solution:**
+```bash
+# Run with sudo
+sudo pnpm install
+
+# Or fix pnpm permissions
+mkdir ~/.pnpm-store
+pnpm config set store-dir ~/.pnpm-store
+```
+
+---
+
+## Next Steps
+
+1. ✅ **Installation complete!**
+2. 📖 **[5-Minute Quickstart](/getting-started/quickstart)** — Register your first business
+3. 💡 **[Core Concepts](/concepts/)** — Learn how HerLedger works
+4. 🏗️ **[Architecture](/architecture/)** — Understand the system design
+5. 🔧 **[Development Guide](/contributing/development)** — Start developing
+
+---
+
+## Development Commands
+
+```bash
+# Start dev server
+pnpm dev
+
+# Run tests
+pnpm test
+
+# Run linter
+pnpm lint
+
+# Build for production
+pnpm build
+
+# Start production server
+pnpm start
+
+# Database commands
+pnpm db:generate   # Generate Prisma client
+pnpm db:migrate    # Run migrations
+pnpm db:seed       # Seed example data
+pnpm db:reset      # Reset and migrate (destructive!)
+pnpm db:studio     # Open Prisma Studio
+```
+
+---
+
+**Still having issues?** Check [Troubleshooting Guide](/resources/) or open a [GitHub Issue](https://github.com/Stellar-Deejah/HerLedger/issues).

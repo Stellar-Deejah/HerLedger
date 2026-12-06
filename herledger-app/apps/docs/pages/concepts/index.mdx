@@ -1,0 +1,172 @@
+---
+title: Core Concepts
+description: Fundamental concepts behind HerLedger
+---
+
+# Core Concepts
+
+Understanding these concepts is key to using HerLedger effectively.
+
+## Overview
+
+HerLedger builds financial reputation through three core ideas:
+
+1. **Business Reputation** — Capturing real transactions that prove what a business does
+2. **Verifiable Credentials** — Third-party attestations that vouch for those transactions
+3. **Event Lifecycle** — How transactions move through verification, dispute, and resolution
+
+## Learning Path
+
+**New to HerLedger?**
+1. Start with [Business Reputation](/concepts/reputation) to understand what we capture
+2. Then read [Verifiable Credentials](/concepts/credentials) to see how we verify
+3. Finally read [Event Lifecycle](/concepts/lifecycle) to understand the full journey
+
+**Already familiar?**
+- Jump to any concept below
+- Or explore [Architecture](/architecture/) for technical details
+
+---
+
+## Concept: Business Reputation
+
+**What it is:** The set of transactions and activities that prove what a business does and how reliably it operates.
+
+**Why it matters:** In emerging markets, 1.7 billion people lack traditional credit scores. By capturing real business activity, we create portable proof of creditworthiness that works globally.
+
+**Examples:**
+- A street vendor's daily sales
+- A supplier's payment history
+- A trader's customer reviews and disputes
+
+👉 **Read:** [Business Reputation](/concepts/reputation)
+
+---
+
+## Concept: Verifiable Credentials
+
+**What it is:** Cryptographically signed attestations from trusted third parties that confirm business activity.
+
+**Why it matters:** A business could claim anything about themselves. Credentials from real trade partners, customers, or suppliers prove it's genuine.
+
+**Examples:**
+- "I bought $500 worth of goods from Amara on Jan 15" (signed by customer)
+- "I supplied Amara with materials on time, every time" (signed by supplier)
+- "Amara resolved our dispute fairly" (signed by arbitrator)
+
+👉 **Read:** [Verifiable Credentials](/concepts/credentials)
+
+---
+
+## Concept: Event Lifecycle
+
+**What it is:** How a transaction moves through states: Pending → Verified → (possibly Disputed) → (possibly Revoked).
+
+**Why it matters:** Transactions don't just exist in isolation. They're challenged, verified, corrected, and built upon. Understanding this lifecycle helps you work effectively with the system.
+
+**Example Flow:**
+1. **Pending** — Business records a sale
+2. **Verified** — Customer confirms the sale happened
+3. **Completed** — Event is now part of permanent history
+
+👉 **Read:** [Event Lifecycle](/concepts/lifecycle)
+
+---
+
+## Key Principles
+
+### 1. Immutability
+Once recorded on the blockchain, transactions cannot be altered or deleted. They can be disputed, but the original record always remains visible.
+
+### 2. Transparency
+All transactions are visible to relevant parties. A customer knows what the business claims they bought. The business can prove what they sold.
+
+### 3. Auditability
+Complete audit trail of every change. Regulators and auditors can verify that records haven't been tampered with.
+
+### 4. Privacy
+Businesses control what data is shared. You can selectively disclose transactions to different parties without revealing everything.
+
+### 5. Portability
+Your reputation moves with you. It's not locked in one bank or system. It lives on the blockchain and can be used anywhere.
+
+---
+
+## Real-World Example: Amara's Journey
+
+**Meet Amara:** Small business owner in emerging market, no traditional bank account, needs credit.
+
+### Month 1-3: Building Reputation
+
+**Amara's Activities:**
+- Makes 50 sales to customers
+- Pays 10 suppliers reliably
+- Receives 2 customer complaints (resolved fairly)
+
+**Records Created:**
+- 50 transaction events
+- 10 payment proofs
+- 2 dispute resolutions
+
+### Month 3-6: Getting Attestations
+
+**Amara reaches out to:**
+- 5 regular customers ("Can you verify these sales?")
+- 3 key suppliers ("Can you confirm these payments?")
+- 1 industry group ("Rate my payment reliability")
+
+**They sign attestations:**
+- Customers attest to 20 sales
+- Suppliers attest to 8 payments
+- Industry group rates: "Reliable, 95% on-time"
+
+### Month 6+: Using Her Reputation
+
+**Amara can now:**
+- Apply for financing with proven transaction history
+- Trade with new suppliers using her attestations as proof
+- Charge premium prices (customers know she's trustworthy)
+- Expand to new markets with portable reputation
+
+**Key insight:** Every piece of data is owned by Amara. She chooses who sees what. No middleman needed.
+
+---
+
+## Concepts in Action
+
+### For Businesses
+
+You'll interact with:
+- **Recording transactions** — Sales, payments, receivables
+- **Requesting attestations** — Ask counterparties to verify events
+- **Managing disputes** — Challenge incorrect events
+- **Sharing reputation** — Prove creditworthiness to lenders
+
+### For Trade Partners (Attesters)
+
+You'll interact with:
+- **Reviewing transactions** — Verify events that involve you
+- **Signing attestations** — Confirm accuracy with your signature
+- **Managing ratings** — Build reputation with other businesses
+- **Verifying others** — Use their attestations to assess risk
+
+### For Developers
+
+You'll interact with:
+- **API endpoints** — Record transactions, query reputation
+- **Smart contracts** — On-chain credential storage
+- **Events system** — Real-time updates on transaction status
+- **Webhook handlers** — React to state changes
+
+---
+
+## Next Steps
+
+1. **Choose your learning path** (above)
+2. **Dive into a concept** — Start with [Business Reputation](/concepts/reputation)
+3. **See it in action** — [5-Minute Quickstart](/getting-started/quickstart)
+4. **Build with it** — [API Reference](/api/)
+
+---
+
+**Ready to learn more?** Pick a concept and dive in!

@@ -1,0 +1,109 @@
+---
+title: Getting Started
+description: Quick introduction to HerLedger
+---
+
+# Getting Started with HerLedger
+
+Welcome to HerLedger! This section guides you through installation, setup, and your first steps with the platform.
+
+## What is HerLedger?
+
+HerLedger is a **reputation and credentials platform** built on Stellar that helps businesses in emerging markets build portable financial history. By capturing real transactions and verifying them through third-party attestations, HerLedger creates an immutable, on-chain record of business creditworthiness.
+
+## Who is it for?
+
+- **Small businesses** in emerging markets without traditional banking history
+- **Financial institutions** looking to serve underbanked markets
+- **Trade partners** wanting to verify counterparty creditworthiness
+- **Developers** building financial services on Stellar
+- **Researchers** studying emerging market finance
+
+## What problems does it solve?
+
+**Problem 1: Invisible Creditworthiness**
+- 1.7 billion people lack formal credit scores
+- Real business activity exists but goes unrecorded
+- No way to prove business track record
+
+**Problem 2: Expensive Verification**
+- Traditional credit checks cost $50-200 per business
+- Require expensive physical infrastructure
+- Limited to geographic boundaries
+
+**Problem 3: Portable Reputation**
+- Credit history tied to one bank or region
+- Can't move reputation across borders
+- Starting over when relocating or changing banks
+
+**HerLedger solves this by:**
+- Capturing transactions at the source (immutable)
+- Using community attestations (low-cost verification)
+- Recording on blockchain (portable, transparent)
+
+## Key Features
+
+| Feature | Benefit |
+|---------|---------|
+| **Real Transaction Data** | Capture actual sales, payments, receivables to prove business activity |
+| **Community Attestations** | Third-party verification from trade partners, customers, suppliers |
+| **On-Chain Records** | Immutable proof that can't be altered or denied |
+| **Privacy Controls** | Businesses choose what to share and with whom |
+| **Stellar Native** | Fast, low-cost, supports 150+ currencies |
+
+## 5-Minute Quickstart
+
+Get HerLedger running in 5 minutes:
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/Stellar-Deejah/HerLedger.git
+cd HerLedger/herledger-app
+
+# 2. Install dependencies
+pnpm install --frozen-lockfile
+
+# 3. Set up environment variables
+cp .env.example .env.local
+
+# 4. Start development server
+pnpm dev
+```
+
+Then visit [http://localhost:3000](http://localhost:3000) and start exploring!
+
+👉 For detailed setup with Docker and configuration options, see [Installation & Setup](/getting-started/installation).
+
+## Next Steps
+
+1. **Set up locally** — [Installation & Setup](/getting-started/installation)
+2. **Register your first business** — [5-Minute Quickstart](/getting-started/quickstart)
+3. **Understand the concepts** — [Core Concepts](/concepts/)
+4. **Explore the architecture** — [Architecture Overview](/architecture/)
+5. **Build with our API** — [API Reference](/api/)
+
+## Learning Path
+
+**For Business Users:**
+1. Getting Started (you are here)
+2. [5-Minute Quickstart](/getting-started/quickstart)
+3. [Business Reputation](/concepts/reputation) — How we capture your business activity
+4. [Verifiable Credentials](/concepts/credentials) — How attestations work
+
+**For Developers:**
+1. Getting Started (you are here)
+2. [Installation & Setup](/getting-started/installation)
+3. [Architecture Overview](/architecture/)
+4. [Smart Contracts](/architecture/contracts)
+5. [API Reference](/api/)
+6. [Development Guide](/contributing/development)
+
+**For Attesters (Partners):**
+1. Getting Started (you are here)
+2. [Event Lifecycle](/concepts/lifecycle) — What events you'll verify
+3. [Attestations API](/api/attestations)
+4. [Becoming an Attester](/concepts/credentials)
+
+---
+
+Ready to dive in? Start with [Installation & Setup](/getting-started/installation).
