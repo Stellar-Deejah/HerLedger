@@ -1,6 +1,6 @@
 ﻿# HerLedger
 
-[![CI](https://github.com/Stellar-Deejah/HerLedger/actions/workflows/ci.yml/badge.svg)](https://github.com/Stellar-Deejah/HerLedger/actions/workflows/ci.yml)
+
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 [![Network: Stellar Testnet](https://img.shields.io/badge/Network-Stellar_Testnet-08B5E5.svg)](https://stellar.org)
 [![Contracts: Soroban](https://img.shields.io/badge/Soroban-v22-black.svg)](herledger-contract)
