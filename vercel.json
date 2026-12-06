@@ -1,0 +1,7 @@
+{
+  "buildCommand": "cd herledger-app && pnpm install --frozen-lockfile && pnpm build",
+  "devCommand": "cd herledger-app && pnpm dev",
+  "installCommand": "pnpm install --frozen-lockfile",
+  "framework": "nextjs",
+  "root": "herledger-app/apps/web"
+}
