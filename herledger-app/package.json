@@ -39,6 +39,7 @@
     "typescript-eslint-ts6-compat": "npm:typescript@5.9.3"
   },
   "dependencies": {
+    "@prisma/client": "7.9.1",
     "pg": "8.23.0"
   },
   "engines": {
