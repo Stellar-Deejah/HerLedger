@@ -1,0 +1,36 @@
+# HerLedger Code Owners
+#
+# This file defines who reviews pull requests for each part of the codebase.
+# GitHub will automatically request review from these users/teams when PRs
+# touch these paths.
+#
+# Format: path @username @team
+
+# Global default - all files
+* @Stellar-Deejah
+
+# Smart contracts
+herledger-contract/ @Stellar-Deejah
+herledger-contract/contracts/business_registry/ @Stellar-Deejah
+herledger-contract/contracts/financial_ledger/ @Stellar-Deejah
+herledger-contract/contracts/attestation_registry/ @Stellar-Deejah
+
+# Web application
+herledger-app/ @Stellar-Deejah
+herledger-app/apps/web/ @Stellar-Deejah
+herledger-app/packages/sdk/ @Stellar-Deejah
+herledger-app/packages/config/ @Stellar-Deejah
+herledger-app/packages/db/ @Stellar-Deejah
+
+# Configuration files
+.github/ @Stellar-Deejah
+.github/workflows/ @Stellar-Deejah
+.gitignore @Stellar-Deejah
+.npmrc @Stellar-Deejah
+package.json @Stellar-Deejah
+
+# Documentation
+README.md @Stellar-Deejah
+CONTRIBUTING.md @Stellar-Deejah
+SECURITY.md @Stellar-Deejah
+docs/ @Stellar-Deejah
